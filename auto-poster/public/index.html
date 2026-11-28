@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng bài tự động · Yến Trùm</title>
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="loginForm" class="card">
+    <h1>Đăng bài tự động</h1>
+    <p class="mut">Nhập mật khẩu để vào tool</p>
+    <input id="pw" type="password" placeholder="Mật khẩu" autocomplete="current-password" autofocus>
+    <button class="primary">Vào</button>
+    <p id="loginErr" class="err"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <b class="brand">Đăng bài tự động</b>
+    <nav id="tabs">
+      <button data-tab="compose" class="on">✍️ Soạn bài</button>
+      <button data-tab="posts">📅 Bài đăng</button>
+      <button data-tab="inbox">💬 Hộp thư <span id="inboxBadge" class="badge" hidden></span></button>
+      <button data-tab="accounts">🔌 Tài khoản</button>
+      <button data-tab="settings">⚙️ Cài đặt</button>
+    </nav>
+  </header>
+  <div id="warn" class="warn" hidden></div>
+  <main id="main"></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

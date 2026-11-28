@@ -2,6 +2,7 @@
 import { getDb, save, newId } from './store.js';
 import { platforms } from './platforms/index.js';
 import { draftReply } from './ai.js';
+import { matchRule } from './templates.js';
 
 const WINDOW_MS = 7 * 24 * 3600 * 1000;
 let syncing = false;
@@ -22,7 +23,10 @@ export async function sendReply(item, text) {
 export async function ensureDraft(item) {
   const db = getDb();
   const post = db.posts.find((p) => p.id === item.postId);
-  const d = await draftReply({ comment: { author: item.author, text: item.text }, postText: post?.text || '', platform: item.platform, settings: db.settings });
+  const d =
+    db.settings.aiMode === 'claude'
+      ? await draftReply({ comment: { author: item.author, text: item.text }, postText: post?.text || '', platform: item.platform, settings: db.settings })
+      : matchRule(item.text, db.settings.replyRules);
   item.draft = d.reply;
   item.needsHuman = d.needsHuman;
   item.aiReason = d.reason;
@@ -58,7 +62,14 @@ export async function syncInbox() {
           save();
           try {
             await ensureDraft(item);
-            if (db.settings.autoReply && item.status === 'pending' && !item.needsHuman && item.draft) await sendReply(item, item.draft);
+            if (db.settings.autoReply && item.status === 'pending' && !item.needsHuman && item.draft) {
+              const sf = db.settings.safety || {};
+              const lo = Number(sf.replyDelayMin) || 0;
+              const hi = Math.max(lo, Number(sf.replyDelayMax) || 0);
+              item.status = 'queued';
+              item.sendAfter = new Date(Date.now() + (lo + Math.random() * (hi - lo)) * 60000).toISOString();
+              save();
+            }
           } catch (e) {
             errors.push(`AI/gửi trả lời: ${e.message}`);
           }
@@ -70,4 +81,25 @@ export async function syncInbox() {
     lastSync.at = new Date().toISOString();
     lastSync.errors = errors.slice(0, 5);
   }
+}
+
+// Gửi các trả lời tự động đã đến giờ, tôn trọng trần số lượt/giờ
+export async function processQueue() {
+  const db = getDb();
+  const cap = Number(db.settings.safety?.maxRepliesPerHour) || 0;
+  for (const item of db.inbox) {
+    if (item.status !== 'queued' || Date.parse(item.sendAfter) > Date.now()) continue;
+    if (!db.settings.autoReply) { item.status = 'pending'; continue; }
+    const recent = db.inbox.filter((i) => i.auto && i.accountId === item.accountId && Date.now() - Date.parse(i.repliedAt || 0) < 3600000).length;
+    if (cap && recent >= cap) continue;
+    try {
+      item.auto = true;
+      await sendReply(item, item.draft);
+    } catch (e) {
+      item.status = 'pending';
+      item.aiReason = 'Gửi tự động lỗi: ' + e.message;
+      save();
+    }
+  }
+  save();
 }

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { getDb, save, newId, load, MEDIA_DIR } from './lib/store.js';
 import { platforms, publicMeta } from './lib/platforms/index.js';
 import { generateContent } from './lib/ai.js';
+import { generateFromTemplate } from './lib/templates.js';
 import { publishPost } from './lib/publisher.js';
 import { syncInbox, ensureDraft, sendReply, lastSync } from './lib/inbox.js';
 import { mimeOf, MAX_MEDIA_BYTES } from './lib/media.js';
@@ -126,8 +127,9 @@ async function api(req, res, url) {
       settings: db.settings,
       accounts: db.accounts.map(maskAccount),
       posts: [...db.posts].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')),
-      inbox: db.inbox.filter((i) => i.status === 'pending').length,
-      ai: !!process.env.ANTHROPIC_API_KEY,
+      inbox: db.inbox.filter((i) => ['pending', 'queued'].includes(i.status)).length,
+      ai: db.settings.aiMode === 'claude',
+      aiKey: !!process.env.ANTHROPIC_API_KEY,
       publicBase: process.env.PUBLIC_BASE_URL || '',
       sync: lastSync,
     });
@@ -136,6 +138,10 @@ async function api(req, res, url) {
     const b = await readJson(req);
     for (const k of ['brand', 'tone', 'rules', 'hashtags']) if (typeof b[k] === 'string') db.settings[k] = b[k];
     if (typeof b.autoReply === 'boolean') db.settings.autoReply = b.autoReply;
+    if (['off', 'claude'].includes(b.aiMode)) db.settings.aiMode = b.aiMode;
+    for (const k of ['hooks', 'ctas']) if (Array.isArray(b[k])) db.settings[k] = b[k].map((x) => String(x).trim()).filter(Boolean).slice(0, 100);
+    if (Array.isArray(b.replyRules)) db.settings.replyRules = b.replyRules.map((r) => ({ keywords: (r.keywords || []).map((x) => String(x).trim()).filter(Boolean), reply: String(r.reply || '').trim() })).filter((r) => r.keywords.length && r.reply).slice(0, 200);
+    if (b.safety && typeof b.safety === 'object') for (const k of Object.keys(db.settings.safety)) if (Number.isFinite(Number(b.safety[k])) && Number(b.safety[k]) >= 0) db.settings.safety[k] = Math.min(Number(b.safety[k]), 10000);
     if (Number(b.syncMinutes) >= 1) db.settings.syncMinutes = Math.min(60, Number(b.syncMinutes));
     save();
     return send(res, 200, db.settings);
@@ -201,6 +207,7 @@ async function api(req, res, url) {
     if (!r[2] && m === 'PUT') {
       if (['publishing'].includes(post.status)) return send(res, 409, { error: 'Bài đang được đăng' });
       Object.assign(post, cleanPost(await readJson(req), post));
+      post.fireAt = null;
       if (post.status === 'scheduled' && !post.scheduledAt) post.status = 'draft';
       save();
       return send(res, 200, post);
@@ -212,6 +219,8 @@ async function api(req, res, url) {
       if (!t || t < Date.now() - 60000) return send(res, 400, { error: 'Giờ hẹn không hợp lệ hoặc đã qua' });
       if (!post.targets.length) return send(res, 400, { error: 'Chưa chọn tài khoản để đăng' });
       post.scheduledAt = new Date(t).toISOString();
+      post.fireAt = null;
+      post.note = '';
       post.status = 'scheduled';
       save();
       return send(res, 200, post);
@@ -232,6 +241,7 @@ async function api(req, res, url) {
     if (!b.topic) return send(res, 400, { error: 'Nhập chủ đề' });
     const plats = (b.platforms || []).filter((x) => platforms[x]);
     try {
+      if (db.settings.aiMode !== 'claude') return send(res, 200, generateFromTemplate({ topic: String(b.topic), brief: String(b.brief || ''), platforms: plats.length ? plats : ['facebook'], settings: db.settings }));
       return send(res, 200, await generateContent({ topic: String(b.topic), brief: String(b.brief || ''), platforms: plats.length ? plats : ['facebook'], settings: db.settings }));
     } catch (e) {
       return send(res, 502, { error: e.message });
@@ -241,7 +251,7 @@ async function api(req, res, url) {
   // --- hộp thư comment / CSKH
   if (p === '/api/inbox' && m === 'GET') {
     const st = url.searchParams.get('status') || 'pending';
-    const list = db.inbox.filter((i) => i.status === st).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 200);
+    const list = db.inbox.filter((i) => (st === 'pending' ? ['pending', 'queued'].includes(i.status) : i.status === st)).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 200);
     return send(res, 200, list.map((i) => ({ ...i, accountName: db.accounts.find((a) => a.id === i.accountId)?.name || '(đã xoá)', postTitle: db.posts.find((x) => x.id === i.postId)?.title || '' })));
   }
   if (p === '/api/inbox/sync' && m === 'POST') {

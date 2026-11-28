@@ -37,7 +37,7 @@ async function refresh() {
   const b = $('#inboxBadge');
   b.hidden = !S.inbox; b.textContent = S.inbox;
   const warns = [];
-  if (!S.ai) warns.push('Server chưa có ANTHROPIC_API_KEY: nút AI viết content và soạn trả lời chưa dùng được.');
+  if (S.ai && !S.aiKey) warns.push('Đang bật chế độ Claude nhưng server chưa có ANTHROPIC_API_KEY. Vào Cài đặt chuyển về chế độ miễn phí hoặc thêm key.');
   if (!S.publicBase) warns.push('Chưa đặt PUBLIC_BASE_URL: Facebook/IG/Threads sẽ không tải được ảnh/video đã upload.');
   $('#warn').hidden = !warns.length; $('#warn').textContent = warns.join(' ');
 }
@@ -68,10 +68,10 @@ function rCompose() {
     <div class="card"><h2>1. Đăng lên đâu?</h2>
       ${S.accounts.length ? `<div class="row">${S.accounts.map((a) => `<label class="chip ${d.targets.includes(a.id) ? 'on' : ''}"><input type="checkbox" data-t="${a.id}" ${d.targets.includes(a.id) ? 'checked' : ''}> ${esc(a.name)} <span class="mut">· ${esc(plat(a.platform).label)}</span></label>`).join('')}</div>` : `<p class="mut">Chưa có tài khoản. Vào tab 🔌 Tài khoản để kết nối.</p>`}
     </div>
-    <div class="card"><h2>2. AI viết content</h2>
+    <div class="card"><h2>2. Tạo nội dung ${S.ai ? '(Claude AI)' : '(từ mẫu, miễn phí)'}</h2>
       <label>Chủ đề bài đăng</label><input id="topic" placeholder="VD: 3 cách dùng AI viết mô tả sản phẩm Shopee">
-      <label>Ghi chú thêm (không bắt buộc)</label><textarea id="brief" style="min-height:60px" placeholder="Ý chính, ưu đãi, link, đối tượng..."></textarea>
-      <div class="row" style="margin-top:10px"><button class="primary" id="gen" ${S.ai ? '' : 'disabled'}>✨ AI viết cho các nền tảng đã chọn</button><span id="genMsg" class="mut"></span></div>
+      <label>Các ý chính (mỗi dòng 1 ý)</label><textarea id="brief" style="min-height:80px" placeholder="Viết mô tả sản phẩm trong 30 giây&#10;Tạo ảnh banner không cần designer"></textarea>
+      <div class="row" style="margin-top:10px"><button class="primary" id="gen">${S.ai ? '✨ AI viết' : '⚡ Tạo bài từ mẫu'} cho các nền tảng đã chọn</button><span id="genMsg" class="mut"></span></div>
       ${d.prompts ? `<div class="prompt"><b>Gợi ý prompt ảnh:</b> ${esc(d.prompts.image_prompt)}<br><b>Gợi ý prompt video 9:16:</b> ${esc(d.prompts.video_prompt)}<div class="mut" style="margin-top:4px">Dán vào Higgsfield/Canva để tạo, rồi tải file lên ở bước 3.</div></div>` : ''}
     </div>
     <div class="card"><h2>3. Ảnh / video</h2>
@@ -92,7 +92,7 @@ function rCompose() {
     <div class="card"><h2>5. Đăng</h2>
       <label>Hẹn giờ (để trống = đăng ngay)</label><input type="datetime-local" id="when" value="${esc(d.scheduledAt)}">
       <div class="row" style="margin-top:12px"><button id="save">💾 Lưu nháp</button><button id="sched">⏰ Hẹn giờ</button><button class="primary" id="now">🚀 Đăng ngay</button><button id="clear" class="ghost">Bài mới</button></div>
-      <p class="mut" style="font-size:12px">Đăng ngay/hẹn giờ sẽ gửi lên đúng các tài khoản đã chọn ở bước 1.</p>
+      <p class="mut" style="font-size:12px">Tool tự giãn cách bài, giới hạn số bài/ngày và chặn đăng trùng để sàn không coi là spam (chỉnh ở Cài đặt). Trong nội dung có thể viết {a|b|c}: mỗi lần đăng sẽ chọn ngẫu nhiên 1 phương án.</p>
     </div>
    </div>
   </div>`;
@@ -123,14 +123,14 @@ async function genContent() {
   if (!topic) return toast('Nhập chủ đề trước nhé chị');
   const platsOn = [...new Set(draft.targets.map((id) => S.accounts.find((a) => a.id === id)?.platform))];
   if (!platsOn.length) return toast('Chọn tài khoản ở bước 1 trước để AI viết đúng từng nền tảng');
-  $('#gen').disabled = true; $('#genMsg').textContent = 'AI đang viết...';
+  $('#gen').disabled = true; $('#genMsg').textContent = 'Đang tạo...';
   try {
     const j = await api('/api/ai/generate', 'POST', { topic, brief: $('#brief').value, platforms: platsOn });
     draft.variants = { ...draft.variants, ...j.variants };
-    draft.prompts = { image_prompt: j.image_prompt || '', video_prompt: j.video_prompt || '' };
+    draft.prompts = j.image_prompt || j.video_prompt ? { image_prompt: j.image_prompt || '', video_prompt: j.video_prompt || '' } : null;
     if (!draft.title) draft.title = topic;
     draft.activeVar = platsOn[0];
-    toast('AI viết xong. Chị đọc và sửa lại trước khi đăng nhé.');
+    toast('Xong. Chị đọc và sửa lại trước khi đăng nhé. Mẹo: dùng {chị|anh|bạn} để mỗi lần đăng tự đổi câu chữ.', 6000);
   } catch (e) { toast(e.message, 6000); }
   render();
 }
@@ -195,7 +195,7 @@ async function rInbox(status = 'pending') {
   $('#main').innerHTML = `<div class="card"><div class="row"><h2 style="flex:1;margin:0">Comment cần trả lời</h2>
     <select id="ist" style="width:auto"><option value="pending">Chờ xử lý</option><option value="replied">Đã trả lời</option><option value="ignored">Đã bỏ qua</option></select>
     <button id="isync">🔄 Quét comment ngay</button></div>
-    <p class="mut" style="font-size:12px">Tool quét comment của các bài đăng trong 7 ngày gần đây (TikTok chưa hỗ trợ). Chế độ trả lời: <b>${S.settings.autoReply ? 'tự động gửi (trừ ca nhạy cảm)' : 'AI soạn nháp, chị duyệt rồi mới gửi'}</b>. ${S.sync?.at ? 'Quét lần cuối: ' + fmtTime(S.sync.at) : ''}</p>
+    <p class="mut" style="font-size:12px">Tool quét comment của các bài đăng trong 7 ngày gần đây (TikTok chưa hỗ trợ). Soạn trả lời bằng: <b>${S.ai ? 'Claude AI' : 'luật từ khoá (miễn phí)'}</b>. Chế độ: <b>${S.settings.autoReply ? 'tự động gửi sau vài phút (trừ ca nhạy cảm)' : 'soạn nháp, chị duyệt rồi mới gửi'}</b>. ${S.sync?.at ? 'Quét lần cuối: ' + fmtTime(S.sync.at) : ''}</p>
     ${S.sync?.errors?.length ? `<p class="err" style="font-size:12px">${S.sync.errors.map(esc).join('<br>')}</p>` : ''}
     <div id="ilist">Đang tải...</div></div>`;
   $('#ist').value = status;
@@ -205,14 +205,14 @@ async function rInbox(status = 'pending') {
   $('#ilist').innerHTML = list.length ? list.map((i) => `
    <div class="item" data-i="${i.id}"><div class="row"><b>${esc(i.author)}</b><span class="pill">${esc(plat(i.platform)?.label || i.platform)} · ${esc(i.accountName)}</span><span class="mut">${esc(i.postTitle)}</span>${i.needsHuman ? '<span class="pill failed">Cần chị xem kỹ</span>' : ''}</div>
     <p style="margin:6px 0">${esc(i.text)}</p>
-    ${status === 'pending' ? `<textarea style="min-height:64px" placeholder="${S.ai ? 'AI chưa soạn, bấm "Soạn lại"' : 'Nhập câu trả lời'}">${esc(i.draft)}</textarea>${i.aiReason ? `<div class="mut" style="font-size:12px">AI: ${esc(i.aiReason)}</div>` : ''}
-    <div class="row" style="margin-top:6px"><button class="primary" data-send>Gửi trả lời</button><button data-redo ${S.ai ? '' : 'disabled'}>✨ Soạn lại</button><button data-ign>Bỏ qua</button></div>`
+    ${status === 'pending' ? `<textarea style="min-height:64px" placeholder="Chưa có mẫu phù hợp, chị tự nhập câu trả lời">${esc(i.draft)}</textarea>${i.status === 'queued' ? `<div class="ok" style="font-size:12px">⏳ Sẽ tự gửi lúc ${esc(fmtTime(i.sendAfter))}</div>` : ''}${i.aiReason ? `<div class="mut" style="font-size:12px">${esc(i.aiReason)}</div>` : ''}
+    <div class="row" style="margin-top:6px"><button class="primary" data-send>Gửi trả lời</button><button data-redo>🔁 Soạn lại</button><button data-ign>Bỏ qua</button></div>`
       : status === 'replied' ? `<div class="ok">↳ ${esc(i.sentText)}</div>` : ''}</div>`).join('') : '<p class="mut">Không có comment nào.</p>';
   document.querySelectorAll('[data-i]').forEach((el) => {
     const id = el.dataset.i;
     const send = el.querySelector('[data-send]');
     if (send) send.onclick = async () => { try { await api(`/api/inbox/${id}/send`, 'POST', { text: el.querySelector('textarea').value }); toast('Đã gửi'); await refresh(); rInbox(status); } catch (e) { toast(e.message, 6000); } };
-    el.querySelector('[data-redo]')?.addEventListener('click', async () => { toast('AI đang soạn...'); try { await api(`/api/inbox/${id}/draft`, 'POST', {}); rInbox(status); } catch (e) { toast(e.message, 6000); } });
+    el.querySelector('[data-redo]')?.addEventListener('click', async () => { toast('Đang soạn...'); try { await api(`/api/inbox/${id}/draft`, 'POST', {}); rInbox(status); } catch (e) { toast(e.message, 6000); } });
     el.querySelector('[data-ign]')?.addEventListener('click', async () => { await api(`/api/inbox/${id}/ignore`, 'POST', {}); await refresh(); rInbox(status); });
   });
 }
@@ -244,17 +244,36 @@ function rAccounts(sel) {
 
 /* ---------- Cài đặt ---------- */
 function rSettings() {
-  const s = S.settings;
-  $('#main').innerHTML = `<div class="card" style="max-width:700px"><h2>Giọng page & cách trả lời khách</h2>
-   <label>Mô tả page / sản phẩm / khách hàng (AI dựa vào đây để viết)</label><textarea id="brand" style="min-height:110px">${esc(s.brand)}</textarea>
-   <label>Giọng văn</label><input id="tone" value="${esc(s.tone)}">
-   <label>Quy tắc bắt buộc (điều AI không được nói)</label><textarea id="rules" style="min-height:70px">${esc(s.rules)}</textarea>
-   <label>Hashtag ưa dùng</label><input id="hashtags" value="${esc(s.hashtags)}" placeholder="#AI #Affiliate #Seller">
-   <label>Quét comment mỗi (phút)</label><input id="sm" type="number" min="1" max="60" value="${s.syncMinutes}">
-   <label class="chip" style="margin-top:14px"><input type="checkbox" id="auto" ${s.autoReply ? 'checked' : ''}> Tự động gửi trả lời comment (khuyên: tắt lúc đầu, tự duyệt vài ngày rồi mới bật)</label>
-   <div class="row" style="margin-top:14px"><button class="primary" id="ss">Lưu cài đặt</button></div></div>`;
+  const s = S.settings, sf = s.safety;
+  const rules = s.replyRules.map((r) => `${r.keywords.join(', ')} => ${r.reply}`).join('\n');
+  const num = (k, label) => `<div><label>${label}</label><input type="number" min="0" data-sf="${k}" value="${sf[k]}"></div>`;
+  $('#main').innerHTML = `<div class="grid2"><div>
+   <div class="card"><h2>Chế độ tạo nội dung & trả lời</h2>
+    <select id="aiMode"><option value="off" ${s.aiMode === 'off' ? 'selected' : ''}>Miễn phí: mẫu câu + luật từ khoá (không tốn token)</option><option value="claude" ${s.aiMode === 'claude' ? 'selected' : ''}>Claude AI (viết hay hơn, tốn token, cần ANTHROPIC_API_KEY)</option></select>
+    <label>Mẫu câu mở bài (mỗi dòng 1 mẫu, <code>{chude}</code> = chủ đề, <code>{a|b}</code> = chọn ngẫu nhiên)</label><textarea id="hooks" style="min-height:100px">${esc(s.hooks.join('\n'))}</textarea>
+    <label>Mẫu câu kêu gọi cuối bài (mỗi dòng 1 mẫu)</label><textarea id="ctas" style="min-height:90px">${esc(s.ctas.join('\n'))}</textarea>
+    <label>Hashtag ưa dùng</label><input id="hashtags" value="${esc(s.hashtags)}" placeholder="#AI #Affiliate #Seller">
+   </div>
+   <div class="card"><h2>Luật trả lời comment</h2>
+    <p class="mut" style="font-size:12px">Mỗi dòng: <code>từ khoá 1, từ khoá 2 =&gt; câu trả lời</code>. Không phân biệt hoa/thường, có dấu hay không. Comment có link, spam, khiếu nại, hoàn tiền, hoặc không khớp luật nào sẽ KHÔNG tự trả lời mà chờ chị.</p>
+    <textarea id="rules" style="min-height:160px">${esc(rules)}</textarea>
+    <label class="chip" style="margin-top:10px"><input type="checkbox" id="auto" ${s.autoReply ? 'checked' : ''}> Tự động gửi trả lời (khuyên: tắt, tự duyệt vài ngày rồi mới bật)</label>
+    <label>Quét comment mỗi (phút)</label><input id="sm" type="number" min="1" max="60" value="${s.syncMinutes}">
+   </div></div>
+   <div><div class="card"><h2>🛡️ Giới hạn an toàn (tránh bị sàn quét/khoá)</h2>
+    <p class="mut" style="font-size:12px">Tool chỉ dùng API chính thức của từng sàn và tự hành xử như người dùng bình thường. Không ai đảm bảo tuyệt đối, nhưng giữ các mức này sẽ an toàn nhất.</p>
+    <div class="grid2" style="gap:0 12px">${num('minGapMinutes', 'Giãn cách giữa 2 bài (phút)')}${num('maxPerDay', 'Tối đa bài / 24 giờ / tài khoản (0 = không giới hạn)')}${num('jitterMinutes', 'Lệch giờ ngẫu nhiên khi hẹn (phút)')}${num('maxRepliesPerHour', 'Tối đa lượt tự trả lời / giờ')}${num('replyDelayMin', 'Trễ trả lời tối thiểu (phút)')}${num('replyDelayMax', 'Trễ trả lời tối đa (phút)')}</div>
+   </div>
+   <div class="card"><h2>Giọng page (chỉ dùng khi bật Claude AI)</h2>
+    <label>Mô tả page / sản phẩm / khách hàng</label><textarea id="brand" style="min-height:90px">${esc(s.brand)}</textarea>
+    <label>Giọng văn</label><input id="tone" value="${esc(s.tone)}">
+    <label>Quy tắc bắt buộc</label><textarea id="rulesTxt" style="min-height:60px">${esc(s.rules)}</textarea></div>
+   <div class="row"><button class="primary" id="ss">Lưu cài đặt</button></div></div></div>`;
   $('#ss').onclick = async () => {
-    try { await api('/api/settings', 'PUT', { brand: $('#brand').value, tone: $('#tone').value, rules: $('#rules').value, hashtags: $('#hashtags').value, syncMinutes: +$('#sm').value, autoReply: $('#auto').checked }); await refresh(); toast('Đã lưu'); } catch (e) { toast(e.message); }
+    const lines = (id) => $(id).value.split('\n').map((x) => x.trim()).filter(Boolean);
+    const safety = {}; document.querySelectorAll('[data-sf]').forEach((i) => (safety[i.dataset.sf] = +i.value));
+    const replyRules = lines('#rules').map((l) => { const [k, ...r] = l.split('=>'); return { keywords: k.split(',').map((x) => x.trim()).filter(Boolean), reply: r.join('=>').trim() }; });
+    try { await api('/api/settings', 'PUT', { aiMode: $('#aiMode').value, hooks: lines('#hooks'), ctas: lines('#ctas'), hashtags: $('#hashtags').value, replyRules, autoReply: $('#auto').checked, syncMinutes: +$('#sm').value, safety, brand: $('#brand').value, tone: $('#tone').value, rules: $('#rulesTxt').value }); await refresh(); toast('Đã lưu'); render(); } catch (e) { toast(e.message); }
   };
 }
 

@@ -1,6 +1,7 @@
 import { getDb, save } from './store.js';
 import { publishPost } from './publisher.js';
-import { syncInbox } from './inbox.js';
+import { syncInbox, processQueue } from './inbox.js';
+import { jitter } from './safety.js';
 
 let running = false;
 
@@ -21,8 +22,11 @@ async function tick() {
   try {
     const now = Date.now();
     for (const p of getDb().posts) {
-      if (p.status === 'scheduled' && p.scheduledAt && Date.parse(p.scheduledAt) <= now) await publishPost(p.id);
+      if (p.status !== 'scheduled' || !p.scheduledAt) continue;
+      if (!p.fireAt) { p.fireAt = new Date(Date.parse(p.scheduledAt) + jitter(getDb().settings.safety?.jitterMinutes)).toISOString(); save(); }
+      if (Date.parse(p.fireAt) <= now) await publishPost(p.id, { fromScheduler: true });
     }
+    await processQueue();
   } finally {
     running = false;
   }

@@ -58,7 +58,8 @@ test('chặn khi chưa đăng nhập, sai mật khẩu bị từ chối', async 
   assert.equal((await req('/api/login', 'POST', { password: 'pw' })).status, 200);
 });
 
-test('toàn luồng: thêm page → AI viết → đăng → quét comment → AI soạn → gửi trả lời', async () => {
+test('toàn luồng (chế độ Claude): thêm page → AI viết → đăng → quét comment → AI soạn → gửi trả lời', async () => {
+  await req('/api/settings', 'PUT', { aiMode: 'claude' });
   const acc = (await req('/api/accounts', 'POST', { platform: 'facebook', name: 'Page test', fields: { pageId: 'PAGE', pageToken: 'TOKEN' } })).json;
   assert.equal(acc.fields.pageToken, '••••••', 'token phải được che');
 

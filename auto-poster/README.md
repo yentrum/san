@@ -1,10 +1,10 @@
 # Auto Poster – Đăng bài tự động đa sàn
 
 Web app + server nhỏ (Node 20+, **không cần cài thư viện nào**) để:
-- ✍️ **AI viết content** riêng cho từng nền tảng (Claude API) + gợi ý prompt ảnh/video
+- ✍️ **Tạo content bằng code, miễn phí**: mẫu câu mở bài/kêu gọi + ý chính chị nhập, tự chia theo giới hạn từng nền tảng. Cú pháp `{chị|anh|bạn}` mỗi lần đăng tự đổi câu chữ. (Muốn viết hay hơn có thể bật Claude AI trong Cài đặt, mặc định TẮT nên không tốn token.)
 - 🖼️ Đính kèm **ảnh / video** (tải lên hoặc dán link)
 - 🚀 **Đăng ngay hoặc hẹn giờ** lên nhiều tài khoản cùng lúc bằng API chính thức
-- 💬 **Quét comment**, AI soạn trả lời theo giọng page (CSKH), chị duyệt rồi gửi hoặc bật tự gửi
+- 💬 **Quét comment**, trả lời theo **luật từ khoá** chị tự đặt (CSKH), chị duyệt rồi gửi hoặc bật tự gửi sau vài phút
 
 | Nền tảng | Đăng | Comment/CSKH |
 |---|---|---|
@@ -33,10 +33,17 @@ Mỗi nền tảng cần chị tự tạo "app" ở trang dành cho nhà phát t
 - **YouTube** (console.cloud.google.com): bật YouTube Data API v3 → OAuth client → lấy refresh token với scope `youtube.upload` + `youtube.force-ssl`. Dự án chưa qua audit thì video bị khoá riêng tư.
 - **TikTok** (developers.tiktok.com): bật Content Posting API, scope `video.publish`. App chưa được duyệt chỉ đăng được chế độ riêng tư (SELF_ONLY).
 
+## Để các sàn không quét/khoá kênh
+- Chỉ dùng **API chính thức**, không giả lập trình duyệt, không đăng nhập bằng mật khẩu.
+- Tự **giãn cách** 30 phút giữa 2 bài, tối đa 6 bài/24 giờ/tài khoản, **lệch giờ ngẫu nhiên** vài phút khi hẹn giờ. Đến giờ mà chưa đủ giãn cách thì tool dời bài chứ không đăng dồn.
+- **Chặn đăng trùng** cùng nội dung trên cùng tài khoản; dùng `{a|b}` để mỗi bài khác câu chữ.
+- Trả lời comment **trễ 2-8 phút**, tối đa 15 lượt/giờ, bỏ qua comment có link/spam, không tự trả lời ca khiếu nại/hoàn tiền.
+- Các mức này chỉnh ở Cài đặt → 🛡️. Không ai đảm bảo tuyệt đối 100%, nhưng đây là cách đăng an toàn nhất. Nên đăng nội dung thật, đừng đăng cùng 1 bài/1 link lên mọi kênh liên tục.
+
 ## An toàn
 - Có mật khẩu đăng nhập; token không bao giờ gửi lại ra trình duyệt (hiện `••••••`).
 - Không tự đăng lại mục lỗi (tránh đăng trùng); chị bấm **Đăng lại mục lỗi**.
-- Trả lời comment mặc định **chỉ soạn nháp**. Khi bật tự gửi, ca khiếu nại/hoàn tiền/không chắc vẫn dừng chờ chị duyệt.
+- Trả lời comment mặc định **chỉ soạn nháp**. Khi bật tự gửi, ca khiếu nại/hoàn tiền/không khớp luật vẫn dừng chờ chị duyệt.
 - Server sập giữa lúc đăng: bài được đánh dấu lỗi để chị kiểm tra, không tự đăng lại.
 
 ## Ảnh/video AI (Higgsfield, Canva…)

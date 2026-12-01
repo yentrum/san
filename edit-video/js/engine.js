@@ -293,6 +293,7 @@
     ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
     // làm đẹp: chỉ làm mịn / sáng / hồng vùng có màu da (mặt, cổ, tay), giữ nét mắt, tóc, chữ
     if (main) { const b = Y.beautyOf(c); if (b) beautyLayer(ctx, src, dw, dh, b, f); }
+    if (main && Y.applyMakeup) { try { Y.applyMakeup(ctx, c, src, sw, sh, dw, dh); } catch (e) {} }
     ctx.restore();
     Y.boxes[c.id] = { x: cx - dw / 2, y: cy - dh / 2, w: dw, h: dh, layer: main ? 0 : 1 };
     if (!main) { ctx.save(); ctx.translate(cx, cy); ctx.restore(); }

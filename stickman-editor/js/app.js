@@ -272,7 +272,7 @@
       h('div', { class: 'row' }, select('Kiểu', 'character.style', { coat: 'Áo khoác', stick: 'Người que thuần' }), select('Nón', 'character.hat', hats)),
       color('Màu áo (đè lên tông cảnh)', 'character.coat'), color('Màu quần', 'character.pants'), check('Đeo khăn', 'character.scarf'), color('Màu khăn', 'character.scarfColor'), check('Đeo kính', 'character.glasses'), color('Màu nón', 'character.hatColor'), check('Nhép miệng theo lời thoại', 'character.mouthSync'),
       h('div', { class: 'hr' }), h('div', { class: 'lbl' }, 'Phụ đề'),
-      select('Kiểu chữ', 'subs.style', { box: 'Hộp tối + tô từ đang đọc', pop: 'Chữ nổi viền (TikTok)', classic: 'Cổ điển có bóng' }), select('Vị trí', 'subs.pos', { bottom: 'Dưới', middle: 'Giữa', top: 'Trên' }),
+      select('Kiểu chữ', 'subs.style', { mau1: 'Theo video mẫu (in hoa, viền đen, từ khoá vàng)', box: 'Hộp tối + tô từ đang đọc', pop: 'Chữ nổi viền (TikTok)', classic: 'Cổ điển có bóng' }), select('Vị trí', 'subs.pos', { bottom: 'Dưới', middle: 'Giữa', top: 'Trên' }),
       slider('Cỡ chữ', 'subs.size', 28, 80, 1, (v) => v + 'px'), color('Màu từ đang đọc', 'subs.color'), color('Màu từ khoá', 'subs.color2'),
       h('div', { class: 'hr' }), h('div', { class: 'lbl' }, 'Màu phim (toàn video)'),
       slider('Nhiệt màu (lạnh ↔ ấm)', 'grade.temp', -1, 1, 0.01, (v) => v.toFixed(2)), slider('Tương phản', 'grade.contrast', 0, 1, 0.01, (v) => v.toFixed(2)), slider('Bão hoà', 'grade.sat', -1, 1, 0.01, (v) => v.toFixed(2)),

@@ -63,6 +63,7 @@
   // mỗi bộ lọc: hàm trả về chuỗi ctx.filter + lớp phủ màu (overlay) theo cường độ k (0..1)
   Y.FILTERS = {
     none: { name: 'Gốc', f: () => '', o: null },
+    mau1: { name: 'Sáng da (video mẫu)', f: (k) => `brightness(${1 + 0.1 * k}) contrast(${1 - 0.06 * k}) saturate(${1 - 0.12 * k})`, o: [255, 165, 175, 0.07] },
     warm: { name: 'Yến Trùm ấm', f: (k) => `contrast(${1 + 0.08 * k}) saturate(${1 + 0.15 * k}) brightness(${1 + 0.03 * k})`, o: [255, 170, 60, 0.10] },
     bright: { name: 'Trong trẻo', f: (k) => `brightness(${1 + 0.1 * k}) contrast(${1 + 0.05 * k}) saturate(${1 + 0.08 * k})`, o: [255, 255, 255, 0.05] },
     cinema: { name: 'Điện ảnh', f: (k) => `contrast(${1 + 0.18 * k}) saturate(${1 - 0.1 * k})`, o: [0, 120, 140, 0.12] },

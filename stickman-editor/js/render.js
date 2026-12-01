@@ -151,15 +151,15 @@
 
   function drawSubs(c, p, sc, lt, LW, LH) {
     const st = p.subs, words = SM.sceneWords(sc); if (!words.length) return;
-    const land = LW > LH, size = st.size * (land ? 1 : 1.12);
-    c.save(); c.font = `800 ${size}px ${FONT}`; c.textBaseline = 'middle'; c.textAlign = 'left';
-    const { lines, sp } = wrapWords(c, words, LW * (land ? 0.8 : 0.86));
+    const land = LW > LH, M1 = st.style === 'mau1', size = st.size * (land ? 1 : 1.12) * (M1 ? 1.08 : 1);
+    c.save(); c.font = M1 ? `400 ${size}px Anton, ${FONT}` : `800 ${size}px ${FONT}`; c.textBaseline = 'middle'; c.textAlign = 'left';
+    const { lines, sp } = wrapWords(c, M1 ? words.map((w) => ({ ...w, w: w.w.toUpperCase() })) : words, LW * (land ? 0.8 : 0.86));
     let cur = 0; words.forEach((w, i) => { if (lt >= w.t0) cur = i; });
-    const perPage = land ? 2 : 3, pages = [];
+    const perPage = land || M1 ? 2 : 3, pages = [];
     for (let i = 0; i < lines.length; i += perPage) pages.push(lines.slice(i, i + perPage));
     const page = pages.find((pg) => pg.some((l) => l.ws.some((w) => w.wi === cur))) || pages[0];
     const lh = size * 1.32, H = page.length * lh, W = Math.max(...page.map((l) => l.w));
-    const cy = st.pos === 'top' ? LH * 0.1 : st.pos === 'middle' ? LH * 0.5 - H / 2 : LH * (land ? 0.915 : 0.84) - H;
+    const cy = st.pos === 'top' ? LH * 0.1 : st.pos === 'middle' ? LH * 0.5 - H / 2 : LH * (land ? 0.915 : M1 ? 0.86 : 0.84) - H;
     const age = lt - words[page[0].ws[0].wi].t0, pop = SM.ease.out(clamp(age / 0.15 + 0.4, 0, 1));
     if (st.style === 'box') {
       c.fillStyle = 'rgba(12,12,16,.78)'; c.beginPath(); c.roundRect(LW / 2 - W / 2 - 28, cy - 8, W + 56, H + 16, 22); c.fill();
@@ -169,7 +169,10 @@
       l.ws.forEach((w) => {
         const isCur = w.wi === cur, spoken = w.wi < cur;
         const col = w.emph ? st.color2 : '#fff';
-        if (st.style === 'box') {
+        if (M1) {
+          c.lineJoin = 'round'; c.lineWidth = size * 0.2; c.strokeStyle = '#000'; c.strokeText(w.w, x, y);
+          c.fillStyle = w.emph ? '#FFD21F' : '#fff'; c.fillText(w.w, x, y);
+        } else if (st.style === 'box') {
           if (isCur) { c.fillStyle = st.color; c.beginPath(); c.roundRect(x - 9, y - size * 0.62, w.ww + 18, size * 1.24, 12); c.fill(); c.fillStyle = '#141418'; }
           else c.fillStyle = w.emph ? st.color2 : spoken ? '#fff' : 'rgba(255,255,255,.72)';
           c.fillText(w.w, x, y);

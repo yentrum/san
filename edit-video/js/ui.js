@@ -295,7 +295,7 @@
   }
 
   /* --- Tự động --- */
-  const autoOpt = Object.assign({ cut: true, zoom: true, captions: 'script', hook: true, music: true, sfx: true, filter: true, clean: true, smooth: true, type: 'talk', voice: true, script: '', hookText: '' }, Y.store.get('autoOpt', {}));
+  const autoOpt = Object.assign({ cut: true, zoom: true, captions: 'script', hook: true, music: true, sfx: true, filter: true, clean: true, smooth: true, broll: true, type: 'mau1', voice: true, script: '', hookText: '' }, Y.store.get('autoOpt', {}));
   delete autoOpt.cta; delete autoOpt.logo;
   const saveAuto = () => Y.store.set('autoOpt', Object.assign({}, autoOpt, { script: '' }));
   PANELS.auto = (b) => {
@@ -307,9 +307,10 @@
     const T = Y.VIDEO_TYPES[autoOpt.type] || Y.VIDEO_TYPES.talk;
     b.append(sec('Loại video', select_('Kiểu dựng', Y.VIDEO_TYPES, () => autoOpt.type, (v) => { autoOpt.type = v; saveAuto(); renderPanel(); }), h('p', { class: 'hint' }, T.why)));
     b.append(sec('Làm những việc này',
-      ck('cut', 'Cắt khoảng lặng'), ck('clean', 'Cắt ấp úng (ờ, ừm) và câu nói lặp'), ck('smooth', 'Chuyển cảnh mượt ở mỗi chỗ cắt'), ck('zoom', 'Zoom vào, zoom ra xen kẽ + zoom nhấn từ khoá'), ck('voice', 'Làm rõ giọng, cân âm lượng các đoạn'), ck('filter', 'Cân sáng, màu da tự nhiên + màu nhẹ'),
-      ck('hook', 'Chữ hook 3 giây đầu'), ck('music', 'Nhạc nền tự sinh (không bản quyền)'), ck('sfx', 'Hiệu ứng âm thanh (bốp, đập, ting)')));
+      ck('cut', 'Cắt khoảng lặng'), ck('clean', 'Cắt ấp úng (ờ, ừm) và câu nói lặp'), ck('smooth', 'Chuyển cảnh mượt ở mỗi chỗ cắt'), ck('zoom', 'Zoom vào, zoom ra xen kẽ + zoom nhấn từ khoá'), ck('voice', 'Làm rõ giọng, cân âm lượng các đoạn'), ck('filter', 'Cân sáng, màu da, mịn da + đổ màu theo kiểu dựng'),
+      ck('hook', 'Chữ hook 3 giây đầu'), ck('broll', 'Chèn cảnh trám (B-roll) đã thêm'), ck('music', 'Nhạc nền tự sinh (không bản quyền)'), ck('sfx', 'Hiệu ứng âm thanh (bốp, đập, ting)')));
     if (autoOpt.clean) b.append(h('p', { class: 'hint' }, Y.store.get('openaiKey', '') ? '✅ Có OpenAI key: app nghe từng chữ để cắt chính xác "ờ, ừm", chữ nói lắp và câu nói hỏng rồi nói lại.' : 'Chưa có OpenAI key: app chỉ cắt được tiếng "ờ, ừm" ngắn đứng riêng. Muốn cắt cả câu nói lặp, dán key ở Cài đặt (khoảng 150đ mỗi phút video).'));
+    if (autoOpt.broll) { const nb = Y.brollMedia().length; b.append(sec('Cảnh trám', h('button', { class: 'btn', style: 'width:100%', onclick: () => pickFiles('broll') }, nb ? `🎞 Đã có ${nb} cảnh trám, thêm nữa` : '🎞 Thêm cảnh trám (quay kho, sản phẩm, studio…)'), h('p', { class: 'hint' }, 'App tự chèn phủ kín màn hình 3–6 giây, giọng chị vẫn chạy, phụ đề vẫn hiện.'))); }
     if (autoOpt.hook) b.append(sec('Chữ hook', h('textarea', { rows: 2, placeholder: 'Để trống: lấy câu đầu tiên chị nói', oninput: (e) => (autoOpt.hookText = e.target.value) }, autoOpt.hookText || '')));
     b.append(sec('Phụ đề', segBtns({ script: 'Dán kịch bản', whisper: 'AI nghe (Whisper)', none: 'Không' }, () => autoOpt.captions, (v) => { autoOpt.captions = v; saveAuto(); renderPanel(); })));
     if (autoOpt.captions === 'script') b.append(h('textarea', { rows: 5, placeholder: 'Dán lời chị nói trong video vào đây. App tự khớp chữ theo giọng.', oninput: (e) => (autoOpt.script = e.target.value) }, autoOpt.script || ''), h('p', { class: 'hint' }, 'Miễn phí, chạy ngay trong máy. Chữ khớp theo nhịp nói nên có thể lệch nhẹ, sửa được ở từng dòng phụ đề.'));
@@ -356,6 +357,7 @@
       busy(`Đang nạp ${f.name} (${i + 1}/${files.length})…`);
       const m = await Y.addMediaBlob(f, f.name);
       if (pickMode === 'logo') { m.isLogo = true; m.name = 'Logo ' + f.name; continue; }
+      if (pickMode === 'broll') { m.name = 'Cảnh trám ' + f.name; Y.saveMediaBlob(m.id, { blob: m.blob, name: m.name, type: m.type }); continue; }
       if (pickMode === 'music') { addOn('audio', { mediaId: m.id, dur: Math.max(0.5, Math.min(m.dur, Math.max(Y.duration() - at(), 3))), vol: 0.3, fadeOut: 1 }); continue; }
       if ((m.type === 'video' || m.type === 'image') && (pickMode === 'main' || !Y.trackClips('main').length)) addMain(m);
       else if (m.type === 'audio' && pickMode === 'main') addOn('audio', { mediaId: m.id, dur: m.dur });
@@ -485,9 +487,9 @@
     const tg = visualTargets(), s = tg[0];
     if (!s) { b.append(h('div', { class: 'empty' }, 'Chưa có video.')); return; }
     b.append(h('p', { class: 'hint' }, Y.sel && tg.length === 1 ? 'Chỉnh clip đang chọn.' : 'Chưa chọn clip: chỉnh toàn bộ video chính.'));
-    const A = [['br', 'Độ sáng'], ['ct', 'Tương phản'], ['sat', 'Bão hoà'], ['temp', 'Nhiệt độ màu'], ['vig', 'Tối viền'], ['blur', 'Làm mờ']];
-    for (const [k, n] of A) b.append(slider(n, k === 'vig' || k === 'blur' ? 0 : -100, 100, 1, () => s.adj[k], (v) => tg.forEach((c) => (c.adj[k] = v))));
-    b.append(h('button', { class: 'btn', style: 'width:100%', onclick: () => { commitNow(() => tg.forEach((c) => (c.adj = { br: 0, ct: 0, sat: 0, temp: 0, vig: 0, blur: 0 }))); renderPanel(); } }, 'Đặt lại'));
+    const A = [['smooth', 'Mịn da'], ['br', 'Độ sáng'], ['ct', 'Tương phản'], ['sat', 'Bão hoà'], ['temp', 'Nhiệt độ màu'], ['vig', 'Tối viền'], ['blur', 'Làm mờ']];
+    for (const [k, n] of A) b.append(slider(n, k === 'vig' || k === 'blur' || k === 'smooth' ? 0 : -100, 100, 1, () => s.adj[k] || 0, (v) => tg.forEach((c) => (c.adj[k] = v))));
+    b.append(h('button', { class: 'btn', style: 'width:100%', onclick: () => { commitNow(() => tg.forEach((c) => (c.adj = { br: 0, ct: 0, sat: 0, temp: 0, vig: 0, blur: 0, smooth: 0 }))); renderPanel(); } }, 'Đặt lại'));
   };
 
   /* --- Phong cách --- */
@@ -575,7 +577,7 @@
     };
     P.color = () => {
       b.append(select_('Bộ lọc', Y.FILTERS, () => c.filter.name, (v) => (c.filter.name = v)), slider('Cường độ', 0, 1, 0.05, () => c.filter.k, (v) => (c.filter.k = v)));
-      for (const [k, n] of [['br', 'Độ sáng'], ['ct', 'Tương phản'], ['sat', 'Bão hoà'], ['temp', 'Nhiệt độ màu'], ['vig', 'Tối viền'], ['blur', 'Làm mờ']]) b.append(slider(n, k === 'vig' || k === 'blur' ? 0 : -100, 100, 1, () => c.adj[k], (v) => (c.adj[k] = v)));
+      for (const [k, n] of [['smooth', 'Mịn da'], ['br', 'Độ sáng'], ['ct', 'Tương phản'], ['sat', 'Bão hoà'], ['temp', 'Nhiệt độ màu'], ['vig', 'Tối viền'], ['blur', 'Làm mờ']]) b.append(slider(n, k === 'vig' || k === 'blur' || k === 'smooth' ? 0 : -100, 100, 1, () => c.adj[k] || 0, (v) => (c.adj[k] = v)));
       b.append(h('button', { class: 'btn', style: 'width:100%', onclick: () => { commitNow(() => Y.trackClips('main').forEach((x) => { if (x.filter) { x.filter = Y.deep(c.filter); x.adj = Y.deep(c.adj); } })); toast('Đã áp màu cho cả video chính.'); } }, 'Áp màu này cho cả video chính'));
     };
     P.trans = () => {

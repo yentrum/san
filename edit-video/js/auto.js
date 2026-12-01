@@ -190,11 +190,13 @@
     Y.trackClips('main').forEach((c, i) => {
       if (c.type !== 'video') return;
       c.tf.s = 1;
-      if (opt.zoom && S.zoom.inOut !== false) c.kb = i % 2 === 0 ? [1, 1 + A] : [1 + A + 0.05, 1.03]; else delete c.kb;
+      if (opt.zoom && S.zoom.mode === 'jump') { c.tf.s = i % 2 === 1 ? S.zoom.punch : 1; c.kb = [1, 1 + A]; } // khung giật xen kẽ như video mẫu
+      else if (opt.zoom && S.zoom.inOut !== false) c.kb = i % 2 === 0 ? [1, 1 + A] : [1 + A + 0.05, 1.03]; else delete c.kb;
       if (i > 0 && opt.smooth && (!c.trans || c.trans.type === 'none')) c.trans = { type: T.type, d: T.d };
       if (i > 0 && !opt.smooth) c.trans = { type: 'none', d: 0.4 };
       c.enhance = !!(opt.voice && S.voice.enhance);
       if (opt.filter) c.filter = { name: S.filter.name, k: S.filter.k };
+      if (opt.filter && S.beauty) c.adj = Object.assign(c.adj || {}, { smooth: S.beauty.smooth || 0 });
     });
     if (opt.filter) await Y.autoColor(Y.trackClips('main'), say);
     if (opt.voice) Y.levelAudio(Y.trackClips('main'));
@@ -223,6 +225,18 @@
       }
     }
     if (opt.sfx && S.sfx.onCut) { for (const c of Y.trackClips('main').slice(1)) await addSfx(S.sfx.onCut, Math.max(0, c.start - 0.08), S.sfx.volume * 0.6); }
+    // 5b. cảnh trám (B-roll): phủ kín khung, giọng vẫn chạy (L-cut), phụ đề vẫn hiện
+    const brolls = Y.brollMedia();
+    if (opt.broll && brolls.length && dur > 8) {
+      say('Đang chèn cảnh trám…');
+      const B = S.broll || { every: 14, min: 3, max: 6 }, tr = Y.addTrack('video'); let k = 0;
+      for (let t = Math.max(opt.hook ? S.hook.sec + 1 : 3, 4); t < dur - 3 && k < brolls.length * 2; t += B.every) {
+        const m = brolls[k % brolls.length], d = Math.min(B.max, Math.max(B.min, m.type === 'video' ? m.dur : B.min), dur - t - 1); if (d < 1.5) break;
+        const cover = Math.max(Y.P.w / (m.w || Y.P.w), Y.P.h / (m.h || Y.P.h)), contain = Math.min(Y.P.w / (m.w || Y.P.w), Y.P.h / (m.h || Y.P.h));
+        const c = Y.makeClip(m.type === 'video' ? 'video' : 'image', { trackId: tr.id, mediaId: m.id, start: t, dur: d });
+        c.tf.s = (2 * cover) / contain; c.vol = 0; c.anim = { in: 'none', out: 'none', d: 0.2 }; Y.P.clips.push(c); k++;
+      }
+    }
     // 6. hook đầu video
     if (opt.hook) {
       const text = (opt.hookText || '').trim() || (caps.length ? caps.slice(0, 3).map((c) => c.text).join(' ') : 'Mẹo AI cho seller');
@@ -243,6 +257,7 @@
     return { dur, cuts: Y.trackClips('main').length, caps: caps.length, fillers: nFill, repeats: nRep, heard: Object.values(Y.media).some((m) => m.words) };
   };
 
+  Y.brollMedia = () => Object.values(Y.media).filter((m) => (m.type === 'video' || m.type === 'image') && /^Cảnh trám /.test(m.name));
   /* ===== kho SFX đã tạo (dùng lại) ===== */
   const sfxCache = {};
   Y.sfxMedia = async function (name) {

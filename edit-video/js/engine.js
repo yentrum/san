@@ -227,6 +227,8 @@
     const f = clipFilter(c) + (an.blur ? ` blur(${an.blur}px)` : '') + (ex.blur ? ` blur(${ex.blur}px)` : ''); if (f) ctx.filter = f;
     ctx.translate(cx, cy); if (tf.r) ctx.rotate((tf.r * Math.PI) / 180); if (tf.flip) ctx.scale(-1, 1);
     ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+    // mịn da (làm mềm cả khung, không nhận diện riêng khuôn mặt)
+    const sm = main && c.adj && c.adj.smooth; if (sm > 0) { ctx.filter = (f ? f + ' ' : '') + `blur(${(1.5 + sm / 25) * Math.min(W, H) / 1080}px)`; ctx.globalAlpha *= Math.min(0.6, sm / 160); ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh); }
     ctx.restore();
     Y.boxes[c.id] = { x: cx - dw / 2, y: cy - dh / 2, w: dw, h: dh, layer: main ? 0 : 1 };
     if (!main) { ctx.save(); ctx.translate(cx, cy); ctx.restore(); }

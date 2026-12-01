@@ -14,6 +14,10 @@
     story: { name: 'Storytelling, đời sống', why: 'Giữ nhịp tự nhiên, chuyển cảnh hoà tan, ít SFX, nhạc ấm.', maxLen: 240,
       style: { cut: { sensitivity: 0.45, keepPauseMs: 180, maxShotSec: 5 }, zoom: { inOutAmt: 0.06, popGapSec: 4 }, trans: { type: 'fade', d: 0.4 }, music: { style: 'chill', volume: 0.1 }, filter: { name: 'warm', k: 0.35 }, sfx: { onPop: '' } } },
   };
+  Y.VIDEO_TYPES.mau1 = { name: 'Theo video mẫu chị gửi (nói chuyện, chuyên gia vui)', why: 'Đo từ video mẫu: đổi hình ~3 giây, cắt thẳng gần như không nghỉ, zoom giật sát mặt ở câu nhấn, chữ in hoa đậm trắng viền đen + từ khoá vàng, tông sáng, da hồng mịn, nhạc nhỏ chạy suốt, cảnh trám 3–8 giây.', maxLen: 180,
+    style: { cut: { sensitivity: 0.65, keepPauseMs: 50, minSilenceMs: 200, maxShotSec: 3.2 }, zoom: { mode: 'jump', punch: 1.12, inOutAmt: 0.03, popScale: 1.22, popGapSec: 6 }, trans: { type: 'smooth', d: 0.12 },
+      caption: { font: 'Anton', weight: 400, size: 70, y: 0.78, wordsPerGroup: 6, maxChars: 30, upper: true, strokeW: 9, preset: 'capWhite', anim: 'none', karaoke: false }, colors: { highlight: '#FFD21F' },
+      music: { style: 'upbeat', volume: 0.09 }, filter: { name: 'mau1', k: 0.8 }, beauty: { smooth: 45 }, lumaTarget: 0.66, sfx: { onPop: 'swish' }, broll: { every: 14, min: 3, max: 6 } } };
   Y.withType = async function (type, fn) {
     const T = Y.VIDEO_TYPES[type]; if (!T) return fn();
     const keep = Y.style; Y.style = Y.merge(Y.deep(keep), T.style);
@@ -50,7 +54,7 @@
   Y.colorFix = function (col) {
     if (!col) return null;
     // sáng: kéo về ~0.5, nhẹ tay
-    const br = clamp(Math.round((0.5 - col.luma) * 70), -18, 22);
+    const br = clamp(Math.round(((Y.style.lumaTarget || 0.5) - col.luma) * 70), -18, 22);
     // cân bằng trắng: lệch xanh (b > r) thì ấm lên, lệch vàng/đỏ quá thì mát lại; giữ ấm nhẹ cho da
     const temp = clamp(Math.round((col.b - col.r) * 200 + 4), -15, 15);
     const ct = col.luma < 0.35 ? 6 : 4;

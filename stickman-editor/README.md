@@ -36,6 +36,7 @@ Câu thoại bình thường, mỗi câu là một cảnh.
 - **OpenAI TTS / ElevenLabs**: dán API key, bấm “Tạo giọng đọc cho cả video”. Mỗi cảnh được đọc riêng nên độ dài cảnh khớp giọng chính xác; chữ không đổi thì không đọc lại.
 - **Giọng trình duyệt (miễn phí)**: nghe thử ngay; khi xuất, trình duyệt hỏi chia sẻ “Tab này” kèm âm thanh để thu giọng.
 - **Thu âm bằng micro** hoặc **tải file**: tự cắt khoảng lặng thừa và tiếng "ờ, ừm" ngắn, rồi dò khoảng lặng để chia cảnh khớp từng câu.
+- Phụ đề mặc định "Theo video mẫu": in hoa font Anton, trắng viền đen, từ khoá vàng.
 - Chuyển cảnh mặc định ưu tiên kiểu mượt (hoà + zoom nhẹ); mỗi cảnh zoom vào / zoom ra xen kẽ.
 - Logo / tên page: tab Âm thanh → “Logo / tên page trên video”.
 

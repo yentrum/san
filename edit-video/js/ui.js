@@ -333,7 +333,7 @@
     const T = Y.VIDEO_TYPES[autoOpt.type] || Y.VIDEO_TYPES.talk;
     b.append(sec('Loại video', select_('Kiểu dựng', Y.VIDEO_TYPES, () => autoOpt.type, (v) => { autoOpt.type = v; saveAuto(); renderPanel(); }), h('p', { class: 'hint' }, T.why)));
     b.append(sec('Làm những việc này',
-      ck('cut', 'Cắt khoảng lặng'), ck('clean', 'Cắt ấp úng (ờ, ừm) và câu nói lặp'), ck('smooth', 'Chuyển cảnh mượt ở mỗi chỗ cắt'), ck('zoom', 'Zoom vào/ra mượt ở câu nhấn (không zoom mọi cảnh)'), ck('voice', 'Làm rõ giọng, cân âm lượng các đoạn'), ck('filter', 'Cân sáng, màu da, mịn da + đổ màu theo kiểu dựng'),
+      ck('cut', 'Cắt khoảng lặng'), ck('clean', 'Cắt ấp úng (ờ, ừm) và câu nói lặp'), ck('smooth', 'Chuyển cảnh mượt ở mỗi chỗ cắt'), ck('zoom', 'Zoom nhẹ chỉ ở chỗ cắt nhảy hình (khung đứng yên, không zoom liên tục)'), ck('voice', 'Làm rõ giọng, cân âm lượng các đoạn'), ck('filter', 'Cân sáng, màu da, mịn da + đổ màu theo kiểu dựng'),
       ck('hook', 'Chữ hook 3 giây đầu'), ck('broll', 'Chèn cảnh trám (B-roll) đã thêm'), ck('music', 'Nhạc nền tự sinh (không bản quyền)'), ck('sfx', 'Hiệu ứng âm thanh (bốp, đập, ting)')));
     if (autoOpt.clean) b.append(h('p', { class: 'hint' }, Y.store.get('openaiKey', '') ? '✅ Có OpenAI key: app nghe từng chữ để cắt chính xác "ờ, ừm", chữ nói lắp và câu nói hỏng rồi nói lại.' : 'Chưa có OpenAI key: app chỉ cắt được tiếng "ờ, ừm" ngắn đứng riêng. Muốn cắt cả câu nói lặp, dán key ở Cài đặt (khoảng 150đ mỗi phút video).'));
     if (autoOpt.broll) {
@@ -383,7 +383,7 @@
     const r = await Y.withType(autoOpt.type, () => Y.autoEdit(Object.assign({}, autoOpt, { key: Y.store.get('openaiKey', ''), captions: capMode }), (m) => busy(m)));
     busy(); Y.sel = null; Y.time = 0; fitTimeline(); renderAll(); closeSheet('panel');
     const mr = document.querySelector('.track.main'); if (mr) $('#tlScroll').scrollTop = Math.max(0, mr.offsetTop - 90);
-    toast(`Xong! ${r.cuts} cảnh, bỏ ${r.fillers} chỗ ấp úng, ${r.repeats} chỗ nói lặp, ${r.caps} dòng phụ đề, dài ${fmt(r.dur)}. Bấm ▶ để xem.` + (noScript ? ' (Chưa dán kịch bản nên chưa có phụ đề.)' : ''), 6000);
+    toast(`Xong! ${r.cuts} cảnh, ${r.zooms || 0} chỗ zoom che vết cắt, bỏ ${r.fillers} chỗ ấp úng, ${r.repeats} chỗ nói lặp, ${r.caps} dòng phụ đề, dài ${fmt(r.dur)}. Bấm ▶ để xem.` + (noScript ? ' (Chưa dán kịch bản nên chưa có phụ đề.)' : ''), 6000);
   });
   const runQA = guard(async () => {
     Y.pause(); busy('Đang kiểm tra chất lượng…');

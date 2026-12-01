@@ -204,27 +204,19 @@
       try { caps = await Y.autoCaptions({ mode: 'script', script: opt.script }, say); } catch (e) {}
     }
     const addSfx = async (name, t, vol) => { if (!name) return; const m = await Y.sfxMedia(name); const tr = Y.trackFor('audio', t, m.dur); Y.P.clips.push(Y.makeClip('audio', { trackId: tr.id, mediaId: m.id, start: t, dur: m.dur, vol: vol == null ? S.sfx.volume : vol })); };
-    // 4b. zoom có chủ đích: chỉ đẩy chậm vào/ra ở đoạn có câu nhấn (từ khoá, số, câu cảm/hỏi) hoặc đoạn đứng lâu, cách nhau đủ xa
-    if (opt.zoom && S.zoom.inOut !== false) {
-      const A = S.zoom.inOutAmt || 0.06, gap = S.zoom.gapSec || 7; let last = -99, dir = 0;
+    // 4b. zoom chỉ ở chỗ cắt cần thiết: cắt giữa cùng một cảnh quay (nhảy hình) thì đổi cỡ khung tĩnh để che vết cắt.
+    //     Không zoom liên tục, không trôi, không nhấn từ khoá: trong mỗi đoạn khung đứng yên.
+    let nZoom = 0;
+    if (opt.zoom) {
+      const Z = 1.12, minGap = 3.5; let cur = 1, last = -99, prev = null;
       for (const c of Y.trackClips('main')) {
-        if (c.type !== 'video' || c.dur < 1.5) continue;
-        const cc = caps.filter((k) => k.start >= c.start - 0.05 && k.start < c.start + c.dur);
-        const strong = cc.some((k) => k.words.some((w) => w.hl) || /[!?]$/.test(k.text.trim()));
-        if ((strong || c.dur >= 6) && c.start - last >= gap) { c.kb = dir++ % 2 === 0 ? [1, 1 + A] : [1 + A, 1]; last = c.start; }
-      }
-    }
-    // 5. cú nhấn zoom nhẹ ở từ khoá quan trọng (thưa, mượt) + SFX
-    if (opt.zoom && S.zoom.keywordPop && caps.length) {
-      say('Đang thêm zoom nhấn từ khoá…');
-      let last = -99;
-      for (const c of caps) {
-        const w = c.words.find((x) => x.hl); if (!w) continue; const t = c.start + w.t0;
-        if (t - last < Math.max(6, S.zoom.popGapSec) || t < (opt.hook ? S.hook.sec : 0.3)) continue;
-        const host = Y.trackClips('main').find((m) => t >= m.start && t < m.start + m.dur); if (host && host.kb) continue; last = t;
-        const tr = Y.trackFor('effect', t, 0.1);
-        Y.P.clips.push(Y.makeClip('effect', { trackId: tr.id, start: t, dur: Math.min(1.8, Math.max(1.0, c.start + c.dur - t)), fx: 'punch', k: 1, zoom: S.zoom.popScale - 1 }));
-        if (opt.sfx) await addSfx(S.sfx.onPop, Math.max(0, t - 0.02));
+        if (c.type !== 'video') { prev = null; cur = 1; continue; }
+        c.tf.s = cur; delete c.kb;
+        if (prev && prev.mediaId === c.mediaId) {
+          const gap = c.in - (prev.in + prev.dur * (prev.speed || 1)); // đoạn đã bị cắt bỏ giữa 2 đoạn
+          if (gap > 0.25 && c.start - last >= minGap && c.dur >= 1) { cur = cur === 1 ? Z : 1; c.tf.s = cur; last = c.start; nZoom++; if (c.trans && c.trans.type !== 'none') c.trans = { type: 'none', d: 0.4 }; }
+        } else cur = c.tf.s = 1;
+        prev = c;
       }
     }
     if (opt.sfx && S.sfx.onCut) { for (const c of Y.trackClips('main').slice(1)) await addSfx(S.sfx.onCut, Math.max(0, c.start - 0.08), S.sfx.volume * 0.6); }
@@ -247,7 +239,7 @@
     Y.sortTracks();
     say('Xong!');
     Y.changed();
-    return { dur, cuts: Y.trackClips('main').length, caps: caps.length, fillers: nFill, repeats: nRep, heard: Object.values(Y.media).some((m) => m.words) };
+    return { zooms: nZoom, dur, cuts: Y.trackClips('main').length, caps: caps.length, fillers: nFill, repeats: nRep, heard: Object.values(Y.media).some((m) => m.words) };
   };
 
   Y.brollMedia = () => Object.values(Y.media).filter((m) => (m.type === 'video' || m.type === 'image') && /^Cảnh trám /.test(m.name));

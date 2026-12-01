@@ -221,12 +221,12 @@ Quy tắc: cảnh đầu là hook; cảnh cuối là lời kêu gọi; đổi t�
     p.scenes = fin; SM.touch(p);
     for (const [, a, m] of X._pending) await X.log(0, a, m); X._pending = [];
     // chuyển cảnh theo nhịp
-    const cyc = ['slide', 'zoom', 'push', 'wipe'], mode = p.director.transitions; let k = 0;
+    const cyc = ['smooth', 'zoom', 'smooth', 'slide'], mode = p.director.transitions; let k = 0;
     p.scenes.forEach((sc, i) => {
       if (sc._lock.transition) return;
       if (i === 0 || mode === 'cut') { sc.transition = 'cut'; return; }
       const prev = p.scenes[i - 1]; let tr;
-      if (sc.chapter) tr = 'wipe';
+      if (sc.chapter) tr = 'fade';
       else if (sc._cont) tr = 'cut';
       else if (sc._pbreak) tr = 'fade';
       else if (prev.dur < 1.3) tr = 'cut';

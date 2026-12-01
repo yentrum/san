@@ -296,12 +296,13 @@
     g.append(h('div', { class: 'scard add', onclick: addScene }, '＋ Tạo thêm'));
   }
   function updateVoiceInfo() { const el = $('#voiceInfo'); if (!el) return; const b = AU.voice.buffer; el.textContent = b ? `🎙 ${AU.voice.name} · ${b.duration.toFixed(1)}s` + (AU.voice.sig && AU.voice.sig !== sig() ? ' — ⚠ chữ đã sửa, hãy tạo lại giọng' : '') : S.p.voice.mode === 'browser' ? '🎙 Đang dùng giọng trình duyệt' : 'Chưa có giọng đọc.'; }
-  function setVoiceBuffer(buf, name, auto = true) {
+  function setVoiceBuffer(buf, name, auto = true, trim = false) {
+    if (trim && S.p.voice.trim !== false) { try { const r = AU.trimSilence(buf); if (r.cut > 0.2) { buf = r.buf; toast(`Đã cắt ${r.cut.toFixed(1)} giây lặng và ấp úng trong bản thu`); } } catch (e) {} }
     AU.voice.buffer = buf; AU.voice.name = name; AU.voice.peaks = AU.peaks(buf); S.p.voice.mode = 'file'; AU.voice.sig = sig(); updateVoiceInfo();
     if (S.p.scenes.length && auto) syncVoice(true); else buildTimeline();
   }
   async function setVoice(f) {
-    try { toast('Đang đọc file âm thanh…'); setVoiceBuffer(await AU.loadAudio(f), f.name); } catch (e) { toast('Không đọc được file âm thanh này'); }
+    try { toast('Đang đọc file âm thanh…'); setVoiceBuffer(await AU.loadAudio(f), f.name, true, true); } catch (e) { toast('Không đọc được file âm thanh này'); }
   }
   const sig = () => hashStr(S.p.scenes.map((s) => s.text).join('|'));
   function clearVoice() { AU.voice.buffer = null; AU.voice.name = ''; S.p.voice.mode = 'none'; speechSynthesis && speechSynthesis.cancel(); updateVoiceInfo(); buildTimeline(); }
@@ -312,7 +313,7 @@
     try {
       AU.init(); const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }), chunks = [];
       micRec = new MediaRecorder(stream); micRec.ondataavailable = (e) => chunks.push(e.data);
-      micRec.onstop = async () => { stream.getTracks().forEach((t) => t.stop()); micRec = null; btn.textContent = '🎤 Thu âm bằng micro'; try { setVoiceBuffer(await AU.ctx.decodeAudioData(await new Blob(chunks).arrayBuffer()), 'Thu âm micro'); } catch (e) { toast('Không đọc được bản thu'); } };
+      micRec.onstop = async () => { stream.getTracks().forEach((t) => t.stop()); micRec = null; btn.textContent = '🎤 Thu âm bằng micro'; try { setVoiceBuffer(await AU.ctx.decodeAudioData(await new Blob(chunks).arrayBuffer()), 'Thu âm micro', true, true); } catch (e) { toast('Không đọc được bản thu'); } };
       micRec.start(); btn.textContent = '■ Dừng thu âm'; toast('Đang thu — đọc lần lượt kịch bản, nghỉ một nhịp giữa các câu để cảnh khớp đúng');
     } catch (e) { toast('Không mở được micro — hãy cho phép quyền micro cho trang này'); }
   }

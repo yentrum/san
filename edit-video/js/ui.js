@@ -202,6 +202,7 @@
   function splitAt(c, t) {
     if (!c || t <= c.start + 0.05 || t >= c.start + c.dur - 0.05) return null;
     const r = Y.deep(c); r.id = uid(); const off = t - c.start;
+    if (c.kb) { const f = off / c.dur, mid = c.kb[0] + (c.kb[1] - c.kb[0]) * f; r.kb = [mid, c.kb[1]]; c.kb = [c.kb[0], mid]; }
     r.start = t; r.dur = c.dur - off; c.dur = off;
     if (r.in != null) r.in = c.in + off * (c.speed || 1);
     if (r.trans) r.trans = { type: 'none', d: 0.4 };
@@ -294,7 +295,8 @@
   }
 
   /* --- Tự động --- */
-  const autoOpt = Object.assign({ cut: true, zoom: true, captions: 'script', hook: true, cta: true, music: true, sfx: true, logo: true, filter: true, voice: true, script: '', hookText: '' }, Y.store.get('autoOpt', {}));
+  const autoOpt = Object.assign({ cut: true, zoom: true, captions: 'script', hook: true, music: true, sfx: true, filter: true, clean: true, smooth: true, type: 'talk', voice: true, script: '', hookText: '' }, Y.store.get('autoOpt', {}));
+  delete autoOpt.cta; delete autoOpt.logo;
   const saveAuto = () => Y.store.set('autoOpt', Object.assign({}, autoOpt, { script: '' }));
   PANELS.auto = (b) => {
     const hasVid = Y.trackClips('main').some((c) => c.type === 'video');
@@ -302,14 +304,18 @@
     if (!hasVid) b.append(h('button', { class: 'btn primary big', onclick: () => pickFiles('main') }, '📁 Chọn video gốc'), h('p', { class: 'hint' }, 'Quay dọc 9:16 là đẹp nhất. Video ngắn dưới 3 phút chạy nhanh nhất trên điện thoại.'));
     else b.append(h('p', { class: 'hint' }, '✅ Đã có video gốc trên timeline.'));
     const ck = (k, label) => { const i = h('input', { type: 'checkbox' }); i.checked = !!autoOpt[k]; i.onchange = () => { autoOpt[k] = i.checked; saveAuto(); renderPanel(); }; return h('label', { class: 'chk' }, i, label); };
+    const T = Y.VIDEO_TYPES[autoOpt.type] || Y.VIDEO_TYPES.talk;
+    b.append(sec('Loại video', select_('Kiểu dựng', Y.VIDEO_TYPES, () => autoOpt.type, (v) => { autoOpt.type = v; saveAuto(); renderPanel(); }), h('p', { class: 'hint' }, T.why)));
     b.append(sec('Làm những việc này',
-      ck('cut', 'Cắt khoảng lặng, ấp úng'), ck('zoom', 'Zoom đổi khung + zoom nhấn từ khoá'), ck('voice', 'Làm rõ giọng nói'), ck('filter', 'Lọc màu ' + (Y.FILTERS[Y.style.filter.name] || {}).name),
-      ck('hook', 'Chữ hook 3 giây đầu'), ck('cta', 'Kết video: thả tim & follow'), ck('music', 'Nhạc nền tự sinh (không bản quyền)'), ck('sfx', 'Hiệu ứng âm thanh (bốp, đập, ting)'), ck('logo', 'Logo Yến Trùm ở góc' + (Y.logoMedia() ? '' : ' (chưa có logo, thêm ở Phong cách)'))));
+      ck('cut', 'Cắt khoảng lặng'), ck('clean', 'Cắt ấp úng (ờ, ừm) và câu nói lặp'), ck('smooth', 'Chuyển cảnh mượt ở mỗi chỗ cắt'), ck('zoom', 'Zoom vào, zoom ra xen kẽ + zoom nhấn từ khoá'), ck('voice', 'Làm rõ giọng, cân âm lượng các đoạn'), ck('filter', 'Cân sáng, màu da tự nhiên + màu nhẹ'),
+      ck('hook', 'Chữ hook 3 giây đầu'), ck('music', 'Nhạc nền tự sinh (không bản quyền)'), ck('sfx', 'Hiệu ứng âm thanh (bốp, đập, ting)')));
+    if (autoOpt.clean) b.append(h('p', { class: 'hint' }, Y.store.get('openaiKey', '') ? '✅ Có OpenAI key: app nghe từng chữ để cắt chính xác "ờ, ừm", chữ nói lắp và câu nói hỏng rồi nói lại.' : 'Chưa có OpenAI key: app chỉ cắt được tiếng "ờ, ừm" ngắn đứng riêng. Muốn cắt cả câu nói lặp, dán key ở Cài đặt (khoảng 150đ mỗi phút video).'));
     if (autoOpt.hook) b.append(sec('Chữ hook', h('textarea', { rows: 2, placeholder: 'Để trống: lấy câu đầu tiên chị nói', oninput: (e) => (autoOpt.hookText = e.target.value) }, autoOpt.hookText || '')));
     b.append(sec('Phụ đề', segBtns({ script: 'Dán kịch bản', whisper: 'AI nghe (Whisper)', none: 'Không' }, () => autoOpt.captions, (v) => { autoOpt.captions = v; saveAuto(); renderPanel(); })));
     if (autoOpt.captions === 'script') b.append(h('textarea', { rows: 5, placeholder: 'Dán lời chị nói trong video vào đây. App tự khớp chữ theo giọng.', oninput: (e) => (autoOpt.script = e.target.value) }, autoOpt.script || ''), h('p', { class: 'hint' }, 'Miễn phí, chạy ngay trong máy. Chữ khớp theo nhịp nói nên có thể lệch nhẹ, sửa được ở từng dòng phụ đề.'));
     if (autoOpt.captions === 'whisper') b.append(Y.store.get('openaiKey', '') ? h('p', { class: 'hint' }, '✅ Đã có OpenAI API key (sửa ở Cài đặt).') : keyInput(), h('p', { class: 'hint' }, 'Whisper nghe và viết phụ đề tiếng Việt khớp từng từ. Tốn khoảng 150đ cho mỗi phút video.'));
     b.append(h('button', { class: 'btn primary big', style: 'margin-top:8px', onclick: runAuto }, '✨ Tự động edit'));
+    if (hasVid) b.append(h('button', { class: 'btn', style: 'width:100%;margin-top:8px', onclick: runQA }, '🔍 Kiểm tra chất lượng & chấm điểm'));
     b.append(h('p', { class: 'hint' }, 'Thông số (zoom bao nhiêu, màu, font…) lấy ở mục Phong cách. Bấm ↶ để quay lại bản trước khi tự động.'));
   };
   function keyInput() { const i = h('input', { type: 'password', placeholder: 'sk-…', value: Y.store.get('openaiKey', '') }); i.onchange = () => Y.store.set('openaiKey', i.value.trim()); return h('div', { class: 'row' }, h('label', {}, 'OpenAI key'), i); }
@@ -318,10 +324,26 @@
     if (autoOpt.captions === 'whisper' && !Y.store.get('openaiKey', '')) return toast('Chị dán OpenAI API key trước, hoặc chọn "Dán kịch bản".');
     const noScript = autoOpt.captions === 'script' && !(autoOpt.script || '').trim();
     Y.pause(); busy('Đang chuẩn bị…');
-    const r = await Y.autoEdit(Object.assign({}, autoOpt, { key: Y.store.get('openaiKey', ''), captions: autoOpt.captions === 'script' && !(autoOpt.script || '').trim() ? 'none' : autoOpt.captions }), (m) => busy(m));
+    const r = await Y.withType(autoOpt.type, () => Y.autoEdit(Object.assign({}, autoOpt, { key: Y.store.get('openaiKey', ''), captions: autoOpt.captions === 'script' && !(autoOpt.script || '').trim() ? 'none' : autoOpt.captions }), (m) => busy(m)));
     busy(); Y.sel = null; Y.time = 0; fitTimeline(); renderAll(); closeSheet('panel');
     const mr = document.querySelector('.track.main'); if (mr) $('#tlScroll').scrollTop = Math.max(0, mr.offsetTop - 90);
-    toast(`Xong! ${r.cuts} cảnh, ${r.caps} dòng phụ đề, dài ${fmt(r.dur)}. Bấm ▶ để xem.` + (noScript ? ' (Chưa dán kịch bản nên chưa có phụ đề.)' : ''), 6000);
+    toast(`Xong! ${r.cuts} cảnh, bỏ ${r.fillers} chỗ ấp úng, ${r.repeats} chỗ nói lặp, ${r.caps} dòng phụ đề, dài ${fmt(r.dur)}. Bấm ▶ để xem.` + (noScript ? ' (Chưa dán kịch bản nên chưa có phụ đề.)' : ''), 6000);
+  });
+  const runQA = guard(async () => {
+    Y.pause(); busy('Đang kiểm tra chất lượng…');
+    const q = await Y.withType(autoOpt.type, () => Y.qualityCheck(autoOpt.type)); busy();
+    const groups = {}; for (const it of q.items) (groups[it.group] = groups[it.group] || []).push(it);
+    const box = h('div', { class: 'qa' });
+    box.append(h('div', { class: 'qa-score' + (q.score >= 90 ? ' good' : q.score >= 75 ? ' ok' : ' bad') }, h('b', {}, q.score + '/100'), h('span', {}, 'Điểm kỹ thuật · ' + q.type)));
+    for (const g in groups) {
+      const got = groups[g].reduce((a, i) => a + i.pts, 0), max = groups[g].reduce((a, i) => a + i.max, 0);
+      box.append(h('div', { class: 'qa-g' }, h('b', {}, g), h('span', {}, `${Math.round(got * 10) / 10}/${max}`)));
+      for (const it of groups[g]) box.append(h('div', { class: 'qa-i' }, (it.pts >= it.max ? '✅ ' : it.pts > 0 ? '⚠️ ' : '❌ ') + it.name, h('small', {}, it.note || '')));
+    }
+    box.append(h('div', { class: 'qa-g' }, h('b', {}, 'Chị xem giúp (app không tự chấm được)')));
+    for (const t of q.manual) box.append(h('div', { class: 'qa-i' }, '👀 ' + t));
+    const mm = $('#modal'), mc = $('#modalCard'); mc.innerHTML = '';
+    mc.append(h('h3', {}, 'Báo cáo kiểm tra'), box, h('div', { class: 'btns' }, h('button', { class: 'btn primary', onclick: () => (mm.hidden = true) }, 'Đóng'))); mm.hidden = false;
   });
   function confirmLite(msg) { return window.confirm(msg); }
 
@@ -392,7 +414,6 @@
     b.append(sec('Kiểu chữ', g));
     const tpl = [
       ['🔥 Tiêu đề hook', () => { const c = addOn('text', { text: 'Seller nào cũng nên biết mẹo này', dur: 3, st: Y.textStyle(Y.style.hook.preset, { size: Y.style.hook.size, weight: 900, maxW: 0.8 }) }); c.tf.y = Y.style.hook.y; c.anim = { in: 'pop', out: 'fade', d: 0.3 }; Y.changed(); }],
-      ['❤️ Kêu gọi follow', () => { const c = addOn('text', { text: Y.style.brand.cta, st: Y.textStyle('boxYellow', { size: 62, maxW: 0.78 }) }); c.tf.y = 0.42; c.anim = { in: 'bounce', out: 'none', d: 0.45 }; Y.changed(); }],
       ['💰 Giá / ưu đãi', () => { const c = addOn('text', { text: 'CHỈ 99K', st: Y.textStyle('redAlert', { size: 96, weight: 900 }) }); c.tf.y = 0.3; c.tf.r = -4; c.anim = { in: 'zoomOut', out: 'none', d: 0.35 }; Y.changed(); }],
       ['① Bước làm', () => { const c = addOn('text', { text: 'Bước 1: …', st: Y.textStyle('boxBlack', { size: 58, align: 'left' }) }); c.tf.y = 0.15; c.anim = { in: 'slideRight', out: 'fade', d: 0.3 }; Y.changed(); }],
     ];
@@ -475,15 +496,15 @@
     b.append(h('div', { class: 'note' }, h('b', {}, 'Phong cách Yến Trùm. '), S._note ? 'Đây là bản em ĐOÁN ban đầu (màu vàng thương hiệu, zoom 1.15, phụ đề 3 từ/dòng). ' : '', 'Khi phân tích video mẫu bằng skill "dựng video", nạp file style-tokens.json vào đây để dùng thông số thật.'));
     const sl = (l, mn, mx, st, o, k, u) => slider(l, mn, mx, st, () => o[k], ss((v) => (o[k] = v)), u);
     b.append(sec('Màu thương hiệu', color('Màu chính', () => S.colors.primary, ss((v) => (S.colors.primary = v))), color('Màu tô từ khoá', () => S.colors.highlight, ss((v) => (S.colors.highlight = v)))));
-    b.append(sec('Nhịp cắt', sl('Độ mạnh tay', 0, 1, 0.05, S.cut, 'sensitivity'), sl('Giữ nghỉ (ms)', 0, 400, 10, S.cut, 'keepPauseMs'), sl('Lặng tối thiểu', 150, 1200, 50, S.cut, 'minSilenceMs', 'ms'), sl('Đổi khung sau', 1.5, 10, 0.5, S.cut, 'maxShotSec', 's')));
-    b.append(sec('Zoom', sl('Zoom xen kẽ', 1, 1.5, 0.01, S.zoom, 'punch', 'x'), sl('Zoom nhấn', 1, 1.3, 0.01, S.zoom, 'popScale', 'x'), sl('Cách nhau ≥', 0.5, 6, 0.1, S.zoom, 'popGapSec', 's')));
+    b.append(sec('Nhịp cắt', sl('Độ mạnh tay', 0, 1, 0.05, S.cut, 'sensitivity'), sl('Giữ nghỉ (ms)', 0, 400, 10, S.cut, 'keepPauseMs'), sl('Lặng tối thiểu', 100, 1200, 50, S.cut, 'minSilenceMs', 'ms'), sl('Đổi khung sau', 1.5, 10, 0.5, S.cut, 'maxShotSec', 's')));
+    S.trans = S.trans || { type: 'smooth', d: 0.24 };
+    b.append(sec('Chuyển cảnh ở chỗ cắt', select_('Kiểu', Y.TRANSITIONS, () => S.trans.type, ss((v) => (S.trans.type = v))), sl('Thời gian', 0.1, 0.8, 0.02, S.trans, 'd', 's')));
+    b.append(sec('Zoom', sl('Zoom vào/ra mỗi cảnh', 0, 0.3, 0.01, S.zoom, 'inOutAmt'), sl('Zoom nhấn', 1, 1.3, 0.01, S.zoom, 'popScale', 'x'), sl('Cách nhau ≥', 0.5, 6, 0.1, S.zoom, 'popGapSec', 's')));
     b.append(sec('Hook đầu video', sl('Thời lượng', 1, 6, 0.5, S.hook, 'sec', 's'), sl('Cỡ chữ', 40, 140, 1, S.hook, 'size'), sl('Vị trí dọc', 0.05, 0.6, 0.01, S.hook, 'y'), select_('Kiểu', Y.TEXT_PRESETS, () => S.hook.preset, ss((v) => (S.hook.preset = v)))));
     const sfxOpt = Object.assign({ '': 'Không' }, Y.SFX);
-    b.append(sec('Âm thanh', sl('Âm lượng SFX', 0, 1, 0.05, S.sfx, 'volume'), select_('Khi zoom nhấn', sfxOpt, () => S.sfx.onPop, ss((v) => (S.sfx.onPop = v))), select_('Mỗi điểm cắt', sfxOpt, () => S.sfx.onCut, ss((v) => (S.sfx.onCut = v))), select_('Hook', sfxOpt, () => S.hook.sfx, ss((v) => (S.hook.sfx = v))), select_('Kết video', sfxOpt, () => S.sfx.cta, ss((v) => (S.sfx.cta = v))),
+    b.append(sec('Âm thanh', sl('Âm lượng SFX', 0, 1, 0.05, S.sfx, 'volume'), select_('Khi zoom nhấn', sfxOpt, () => S.sfx.onPop, ss((v) => (S.sfx.onPop = v))), select_('Mỗi điểm cắt', sfxOpt, () => S.sfx.onCut, ss((v) => (S.sfx.onCut = v))), select_('Hook', sfxOpt, () => S.hook.sfx, ss((v) => (S.hook.sfx = v))),
       select_('Nhạc nền', Y.MUSIC, () => S.music.style, ss((v) => (S.music.style = v))), sl('Âm lượng nhạc', 0, 0.6, 0.01, S.music, 'volume')));
     b.append(sec('Màu video', select_('Bộ lọc', Y.FILTERS, () => S.filter.name, ss((v) => (S.filter.name = v))), sl('Cường độ', 0, 1, 0.05, S.filter, 'k')));
-    b.append(sec('Kết video', text('Câu kêu gọi', () => S.brand.cta, ss((v) => (S.brand.cta = v))), sl('Thời lượng', 1, 6, 0.1, S.cta, 'sec', 's')));
-    b.append(sec('Logo', h('button', { class: 'btn', style: 'width:100%', onclick: () => pickFiles('logo') }, Y.logoMedia() ? '🔁 Đổi logo' : '📁 Tải logo lên'), sl('Kích thước', 0.05, 0.4, 0.01, S.logo, 'size'), sl('Ngang', 0, 1, 0.01, S.logo, 'x'), sl('Dọc', 0, 1, 0.01, S.logo, 'y'), sl('Độ rõ', 0.2, 1, 0.05, S.logo, 'opacity')));
     // học từ video mẫu
     const res = h('div');
     const refIn = h('input', { type: 'file', accept: 'video/*', hidden: true, onchange: guard(async (e) => { const f = e.target.files[0]; if (!f) return; busy('Đang xem video mẫu…'); const r = await Y.analyzeReference(f, (m) => busy(m)); busy();
@@ -558,6 +579,7 @@
       b.append(h('button', { class: 'btn', style: 'width:100%', onclick: () => { commitNow(() => Y.trackClips('main').forEach((x) => { if (x.filter) { x.filter = Y.deep(c.filter); x.adj = Y.deep(c.adj); } })); toast('Đã áp màu cho cả video chính.'); } }, 'Áp màu này cho cả video chính'));
     };
     P.trans = () => {
+      if (c.trackId === 'main' && (c.type === 'video' || c.type === 'image')) { const kbv = !c.kb ? 'none' : c.kb[1] >= c.kb[0] ? 'in' : 'out'; b.append(select_('Zoom trong đoạn', { none: 'Không', in: 'Zoom vào từ từ', out: 'Zoom ra từ từ' }, () => kbv, (v) => { const A = Y.style.zoom.inOutAmt || 0.1; if (v === 'none') delete c.kb; else c.kb = v === 'in' ? [1, 1 + A] : [1 + A + 0.05, 1.03]; })); }
       const main = Y.trackClips('main'); if (main.indexOf(c) <= 0) { b.append(h('p', { class: 'hint' }, 'Chuyển cảnh đặt ở đầu đoạn thứ 2 trở đi.')); return; }
       b.append(select_('Kiểu', Y.TRANSITIONS, () => (c.trans || {}).type || 'none', (v) => (c.trans = { type: v, d: (c.trans || {}).d || 0.4 })), slider('Thời gian', 0.1, 1.5, 0.05, () => (c.trans || {}).d || 0.4, (v) => { c.trans = c.trans || { type: 'fade' }; c.trans.d = v; }, 's'));
     };
@@ -639,7 +661,6 @@
     applyTheme();
     let ok = false; try { ok = await Y.restore(); } catch (e) {}
     rs.value = Y.P.ratio; sizeView(); renderAll(); if (ok) fitTimeline();
-    if (!Y.logoMedia()) { try { const r = await fetch('../logo.png'); if (r.ok && (r.headers.get('content-type') || '').startsWith('image')) { const m = await Y.addMediaBlob(await r.blob(), 'Logo Yến Trùm', 'image'); m.isLogo = true; renderPanel(); } } catch (e) {} }
     if (document.fonts) document.fonts.ready.then(() => Y.requestDraw());
     Y.scheduleMix();
   })();

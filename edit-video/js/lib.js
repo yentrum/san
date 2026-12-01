@@ -24,18 +24,17 @@
      Khi phân tích video mẫu bằng skill "dựng video", nạp style-tokens.json vào mục Phong cách để thay. */
   Y.DEFAULT_STYLE = {
     _note: 'Bản đoán ban đầu, chưa đo từ video mẫu',
-    brand: { name: 'Yến Trùm', cta: 'Thả tim & Follow Yến Trùm nhé!' },
+    brand: { name: 'Yến Trùm' },
     colors: { primary: '#EBB833', primaryInk: '#2B2210', highlight: '#FFD43B', text: '#FFFFFF', stroke: '#000000', danger: '#FF4D4F' },
-    cut: { sensitivity: 0.5, keepPauseMs: 120, minSilenceMs: 350, maxShotSec: 4 },
+    cut: { sensitivity: 0.6, keepPauseMs: 80, minSilenceMs: 250, maxShotSec: 4, fillers: true, repeats: true },
     caption: { font: 'Be Vietnam Pro', weight: 800, size: 74, y: 0.70, wordsPerGroup: 3, maxChars: 20, upper: false, strokeW: 10, preset: 'capWhite', anim: 'pop', karaoke: true },
     keywords: ['ai', 'miễn phí', 'free', 'đơn', 'doanh thu', 'triệu', 'tỷ', 'nghìn', '%', 'bí quyết', 'sai lầm', 'tự động', 'affiliate', 'seller', 'chốt đơn', 'lãi', 'hoa hồng', 'nhanh', 'dễ'],
-    zoom: { punch: 1.15, alternate: true, keywordPop: true, popScale: 1.08, popGapSec: 1.6 },
+    zoom: { punch: 1.15, alternate: true, inOut: true, inOutAmt: 0.1, keywordPop: true, popScale: 1.08, popGapSec: 1.6 },
+    trans: { type: 'smooth', d: 0.24 },
     hook: { on: true, sec: 3, y: 0.2, size: 84, preset: 'boxYellow', sfx: 'hit' },
-    sfx: { volume: 0.55, onPop: 'pop', onCut: '', cta: 'ding' },
+    sfx: { volume: 0.55, onPop: 'pop', onCut: '' },
     music: { on: true, style: 'lofi', volume: 0.12 },
     filter: { name: 'warm', k: 0.6 },
-    cta: { on: true, sec: 2.6 },
-    logo: { on: true, size: 0.13, x: 0.88, y: 0.07, opacity: 0.9 },
     voice: { enhance: true },
   };
   Y.loadStyle = () => Y.merge(Y.deep(Y.DEFAULT_STYLE), Y.store.get('style', {}));
@@ -82,7 +81,7 @@
   };
 
   /* ===== chuyển cảnh ===== */
-  Y.TRANSITIONS = { none: 'Không', fade: 'Hoà tan', black: 'Qua nền đen', white: 'Loé trắng', slideLeft: 'Đẩy sang trái', slideUp: 'Đẩy lên', zoom: 'Zoom xuyên', wipe: 'Lau ngang', blur: 'Nhoè' };
+  Y.TRANSITIONS = { none: 'Không', smooth: 'Mượt (hoà + zoom nhẹ)', fade: 'Hoà tan', black: 'Qua nền đen', white: 'Loé trắng', slideLeft: 'Đẩy sang trái', slideUp: 'Đẩy lên', zoom: 'Zoom xuyên', wipe: 'Lau ngang', blur: 'Nhoè' };
 
   /* ===== nhãn dán ===== */
   Y.STICKERS = ['🔥', '❤️', '⭐', '👉', '👇', '✅', '❌', '💰', '🎁', '📌', '👍', '😍', '😱', '🤯', '💯', '⚡', '🛒', '📦', '🎉', '👀', '💡', '⏰', '📈', '✨', '🚀', '😂', '🥰', '🙏', '⚠️', '🆕', '🔔', '➡️'];

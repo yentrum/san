@@ -3,7 +3,7 @@
   const SM = window.SM;
   const FONT = '"Be Vietnam Pro","Segoe UI",system-ui,-apple-system,sans-serif';
   const clamp = SM.clamp;
-  const TD = 0.38; // thời lượng chuyển cảnh
+  const TD = 0.45; // thời lượng chuyển cảnh
 
   let grainCv = null;
   function grain() {
@@ -194,6 +194,8 @@
     const A = () => drawScene(c, p, prev, plt, LW, LH, o), B = () => drawScene(c, p, i, lt, LW, LH, o);
     switch (tr) {
       case 'fade': A(); c.save(); c.globalAlpha = e; B(); c.restore(); break;
+      case 'smooth': c.save(); c.translate(LW / 2, LH / 2); c.scale(1 + e * 0.06, 1 + e * 0.06); c.translate(-LW / 2, -LH / 2); A(); c.restore();
+        c.save(); c.globalAlpha = e; c.translate(LW / 2, LH / 2); c.scale(1.06 - e * 0.06, 1.06 - e * 0.06); c.translate(-LW / 2, -LH / 2); B(); c.restore(); break;
       case 'slide': A(); c.save(); c.translate((1 - e) * LW, 0); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 40; c.beginPath(); c.rect(0, 0, LW, LH); c.clip(); B(); c.restore(); break;
       case 'push': c.save(); c.translate(-e * LW, 0); A(); c.restore(); c.save(); c.translate((1 - e) * LW, 0); B(); c.restore(); break;
       case 'zoom': c.save(); c.translate(LW / 2, LH / 2); c.scale(1 + e * 0.5, 1 + e * 0.5); c.translate(-LW / 2, -LH / 2); A(); c.restore();
@@ -203,7 +205,7 @@
       default: B();
     }
   }
-  SM.TRANSITIONS = { cut: 'Cắt thẳng', fade: 'Mờ dần', slide: 'Trượt', push: 'Đẩy', zoom: 'Zoom xuyên', wipe: 'Mở vòng tròn', flash: 'Loé sáng' };
+  SM.TRANSITIONS = { cut: 'Cắt thẳng', smooth: 'Mượt (hoà + zoom nhẹ)', fade: 'Mờ dần', slide: 'Trượt', push: 'Đẩy', zoom: 'Zoom xuyên', wipe: 'Mở vòng tròn', flash: 'Loé sáng' };
 
   function applyGrade(c, W, H, g, t) {
     const dev = (fn) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); fn(); c.restore(); };

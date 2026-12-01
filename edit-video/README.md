@@ -17,12 +17,16 @@ Mở `edit-video/index.html` (hoặc link GitHub Pages `/edit-video/`) bằng Ch
 - Điện thoại: thanh công cụ nằm dưới, bảng chỉnh trượt lên từ đáy
 
 ## ✨ Tự động edit kiểu Yến Trùm (một nút)
-1. Cắt khoảng lặng, ấp úng
-2. Đổi khung zoom xen kẽ (punch-in) + zoom nhấn từ khoá
-3. Làm rõ giọng, lọc màu
-4. Phụ đề chạy từng từ, tô màu từ khoá (dán kịch bản miễn phí, hoặc Whisper nếu có OpenAI key)
-5. Chữ hook 3 giây đầu, kết video "Thả tim & Follow", logo góc
+0. Chọn **loại video** (chia sẻ kiến thức, đào tạo, bán hàng/review, storytelling): mỗi loại có nhịp cắt, độ zoom, chuyển cảnh, nhạc riêng.
+1. Cắt khoảng lặng; cắt ấp úng "ờ, ừm"; cắt chữ nói lắp và câu nói hỏng rồi nói lại (chính xác khi có OpenAI key để Whisper nghe từng chữ, không có key thì chỉ cắt được "ờ, ừm" ngắn đứng riêng)
+2. Chuyển cảnh mượt ở mỗi chỗ cắt (hoà + zoom nhẹ), zoom vào / zoom ra xen kẽ từng cảnh + zoom nhấn từ khoá
+3. Làm rõ giọng, cân âm lượng giữa các đoạn; tự cân sáng & cân bằng trắng nhẹ tay để giữ màu da
+4. Phụ đề chạy từng từ, tô màu từ khoá (dán kịch bản miễn phí, hoặc Whisper)
+5. Chữ hook 3 giây đầu. Không chèn logo, không chèn màn kết.
 6. Nhạc nền tự sinh + hiệu ứng âm thanh (không bản quyền)
+7. **🔍 Kiểm tra chất lượng & chấm điểm**: chấm /100 theo 8 nhóm (hook, cấu trúc, nhịp, hình, tiếng, phụ đề, thương hiệu, truyền tải) bằng những gì app đo được, kèm danh sách việc chị cần tự xem (ý nghĩa nội dung, chính tả, phụ đề che sản phẩm, cảnh rung).
+
+Chưa làm được trên trình duyệt: tracking đối tượng, tách nền AI, tự chèn B-roll, tự sắp xếp lại cảnh theo ý nghĩa.
 
 Xong vẫn chỉnh từng chỗ trên timeline, bấm ↶ để quay lại.
 
@@ -38,7 +42,7 @@ Xong vẫn chỉnh từng chỗ trên timeline, bấm ↶ để quay lại.
 - Tự lưu dự án và video trong trình duyệt, mở lại vẫn còn
 
 ## Phong cách Yến Trùm
-Mục **Phong cách** giữ toàn bộ thông số (màu, zoom, nhịp cắt, phụ đề, hook, SFX, nhạc, logo). Bản đầu là **thông số đoán**, chưa đo từ video mẫu. Có thể:
+Mục **Phong cách** giữ toàn bộ thông số (màu, zoom, nhịp cắt, phụ đề, hook, SFX, nhạc, chuyển cảnh). Bản đầu là **thông số đoán**, chưa đo từ video mẫu. Có thể:
 - **Học nhịp từ video mẫu**: app đo tốc độ đổi cảnh và khoảng nghỉ rồi áp vào.
 - **Nạp `style-tokens.json`** sinh ra từ skill phân tích video mẫu.
 
@@ -53,6 +57,7 @@ index.html
 css/app.css
 js/lib.js     phong cách mặc định, kiểu chữ, bộ lọc, hiệu ứng, âm thanh tự sinh, dò giọng nói
 js/engine.js  dự án, media, dựng khung hình, trộn âm, phát, xuất
-js/auto.js    tự động edit, phụ đề (Whisper / kịch bản), học nhịp video mẫu
+js/auto.js    tự động edit, cắt ấp úng/câu lặp, phụ đề (Whisper / kịch bản), học nhịp video mẫu
+js/pro.js     kiểu dựng theo loại video, cân sáng/màu, cân âm lượng, kiểm tra & chấm điểm
 js/ui.js      giao diện, timeline, bảng thuộc tính
 ```

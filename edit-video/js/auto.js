@@ -208,13 +208,16 @@
     //     Không zoom liên tục, không trôi, không nhấn từ khoá: trong mỗi đoạn khung đứng yên.
     let nZoom = 0;
     if (opt.zoom) {
-      const Z = 1.12, minGap = 3.5; let cur = 1, last = -99, prev = null;
+      // chị muốn 2 lần zoom cách nhau 10–12 giây
+      const Z = 1.12, minGap = 10; let cur = 1, last = 0, zin = 0, prev = null; // tính từ đầu video
       for (const c of Y.trackClips('main')) {
         if (c.type !== 'video') { prev = null; cur = 1; continue; }
         c.tf.s = cur; delete c.kb;
         if (prev && prev.mediaId === c.mediaId) {
           const gap = c.in - (prev.in + prev.dur * (prev.speed || 1)); // đoạn đã bị cắt bỏ giữa 2 đoạn
-          if (gap > 0.25 && c.start - last >= minGap && c.dur >= 1) { cur = cur === 1 ? Z : 1; c.tf.s = cur; last = c.start; nZoom++; if (c.trans && c.trans.type !== 'none') c.trans = { type: 'none', d: 0.4 }; }
+          const since = c.start - last;
+          if (cur !== 1 && gap > 0.04 && c.start - zin >= 2.5) { cur = 1; c.tf.s = 1; } // vào rồi thì ra lại ở chỗ cắt kế tiếp
+          else if (cur === 1 && c.dur >= 1 && since >= minGap && gap > 0.04) { cur = Z; c.tf.s = Z; last = zin = c.start; nZoom++; if (c.trans && c.trans.type !== 'none') c.trans = { type: 'none', d: 0.4 }; }
         } else cur = c.tf.s = 1;
         prev = c;
       }

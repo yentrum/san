@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yến Trùm Edit</title>
+<meta name="description" content="Phần mềm edit video riêng của Yến Trùm: tự cắt lặng, phụ đề, zoom nhấn, SFX, nhạc, chuyển cảnh, xuất MP4 ngay trên trình duyệt và điện thoại.">
+<meta name="theme-color" content="#16140f">
+<link rel="icon" href="../favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Montserrat:wght@700;800;900&family=Lexend:wght@600;800&family=Baloo+2:wght@700;800&family=Oswald:wght@600;700&family=Anton&family=Roboto:wght@500;700;900&family=Pacifico&family=Dancing+Script:wght@700&family=Bangers&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><img src="../favicon.png" alt="" onerror="this.style.display='none'"><b>Yến Trùm <span>Edit</span></b></div>
+    <input id="projName" class="pname" value="Video mới" aria-label="Tên dự án">
+    <div class="top-mid">
+      <select id="ratioSel" title="Tỉ lệ khung hình"></select>
+      <button class="ib" id="undoBtn" title="Hoàn tác (Ctrl+Z)">↶</button>
+      <button class="ib" id="redoBtn" title="Làm lại (Ctrl+Y)">↷</button>
+    </div>
+    <button class="btn primary" id="exportBtn">Xuất video</button>
+  </header>
+
+  <nav class="rail" id="rail"></nav>
+  <section class="panel" id="panel"><div class="panel-head"><b id="panelTitle"></b><button class="ib close" data-close="panel">✕</button></div><div class="panel-body" id="panelBody"></div></section>
+
+  <main class="stage">
+    <div class="player" id="player">
+      <canvas id="view"></canvas>
+      <div id="selBox" class="selbox"></div>
+    </div>
+    <div class="pbar">
+      <span id="tcur">00:00.0</span>
+      <button class="play" id="playBtn" title="Phát / dừng (Space)">▶</button>
+      <span id="tdur">00:00.0</span>
+      <button class="ib" id="fullBtn" title="Toàn màn hình">⛶</button>
+    </div>
+  </main>
+
+  <aside class="props" id="props"><div class="panel-head"><b id="propsTitle">Thuộc tính</b><button class="ib close" data-close="props">✕</button></div><div class="panel-body" id="propsBody"></div></aside>
+
+  <section class="tl" id="tl">
+    <div class="tl-tools">
+      <button class="tb" id="tSplit" title="Tách tại đầu phát (Ctrl+B)">✂<small>Tách</small></button>
+      <button class="tb" id="tDel" title="Xoá (Delete)">🗑<small>Xoá</small></button>
+      <button class="tb" id="tDup" title="Nhân đôi">⧉<small>Nhân đôi</small></button>
+      <button class="tb" id="tFreeze" title="Đóng băng khung hình">❄<small>Đóng băng</small></button>
+      <button class="tb" id="tSilence" title="Tự cắt khoảng lặng của clip đang chọn">〰<small>Cắt lặng</small></button>
+      <button class="tb" id="tSpeed" title="Tốc độ">⏩<small>Tốc độ</small></button>
+      <span class="grow"></span>
+      <button class="tb" id="tZoomOut" title="Thu nhỏ timeline">−</button>
+      <input type="range" id="tZoom" min="10" max="300" value="70" aria-label="Phóng timeline">
+      <button class="tb" id="tZoomIn" title="Phóng to timeline">+</button>
+    </div>
+    <div class="tl-scroll" id="tlScroll">
+      <div class="tl-inner" id="tlInner">
+        <div class="rrow"><div class="corner"></div><div class="ruler" id="ruler"></div></div>
+        <div id="tracks"></div>
+        <div class="playhead" id="playhead"><i></i></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="fileIn" accept="video/*,image/*,audio/*" multiple hidden>
+
+<script src="js/lib.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/auto.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

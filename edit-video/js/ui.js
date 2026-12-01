@@ -295,6 +295,7 @@
     const c = Y.makeClip(m.type, { trackId: 'main', mediaId: m.id, start: end, dur: m.type === 'image' ? 3 : m.dur });
     if (m.type === 'video' && Y.style.voice.enhance) c.enhance = false;
     if (m.type === 'video') c.beauty = Object.assign({}, Y.BEAUTY_DEFAULT, Y.store.get('beauty', {})); // mặt đẹp sẵn khi đưa video vào
+    if (m.type === 'video' && Y.MAKEUP_DEFAULT) c.makeup = Object.assign({}, Y.MAKEUP_DEFAULT, Y.store.get('makeup', {})); // trang điểm nhẹ sẵn
     Y.snap(); Y.P.clips.push(c); Y.ripple(); Y.changed(); fitTimeline(); return c;
   }
 
@@ -617,7 +618,24 @@
         h('button', { class: 'btn', onclick: () => { commitNow(() => tg.forEach((c) => (c.beauty = Object.assign({}, Y.BEAUTY_DEFAULT, { smooth: 25, white: 15, rosy: 10 })))); save(); renderPanel(); } }, 'Nhẹ'),
         h('button', { class: 'btn', onclick: () => { commitNow(() => tg.forEach((c) => (c.beauty = Object.assign({}, Y.BEAUTY_DEFAULT)))); save(); renderPanel(); } }, 'Vừa'),
         h('button', { class: 'btn', onclick: () => { commitNow(() => tg.forEach((c) => (c.beauty = Object.assign({}, Y.BEAUTY_DEFAULT, { smooth: 70, white: 40, rosy: 30 })))); save(); renderPanel(); } }, 'Đậm')),
-      h('p', { class: 'hint' }, 'Lưu ý: app nhận vùng da theo màu, chưa nhận từng khuôn mặt, nên phông nền màu be hoặc gỗ cũng có thể mịn đi một chút. Thấy vậy chị kéo "Mịn da" nhỏ lại.'));
+      h('p', { class: 'hint' }, 'Mịn da nhận vùng da theo màu, nên phông nền màu be hoặc gỗ cũng có thể mịn đi một chút. Thấy vậy chị kéo "Mịn da" nhỏ lại.'));
+    // trang điểm
+    tg.forEach((c) => { if (!c.makeup) c.makeup = Object.assign({}, Y.MAKEUP_DEFAULT, { on: false }); });
+    const mk = s.makeup, saveMk = () => Y.store.set('makeup', Object.assign({}, mk)), setMk = (k, v) => { tg.forEach((c) => { c.makeup[k] = v; c.makeup.on = true; }); saveMk(); };
+    if (mk.on) Y.loadFace();
+    const st = Y.makeupState(), stTxt = { ready: '✅ Đã nhận khuôn mặt.', loading: '⏳ Đang tải bộ nhận khuôn mặt (khoảng 14 MB, chỉ tải lần đầu)…', failed: '⚠️ Máy chưa tải được bộ nhận khuôn mặt. Chị kiểm tra mạng rồi mở lại app.', idle: 'Bật lên là app tải bộ nhận khuôn mặt (khoảng 14 MB, chỉ lần đầu).' }[st];
+    if (st === 'loading') Y.loadFace().then(() => tab === 'beauty' && renderPanel());
+    const sw = h('div', { class: 'grid', style: 'grid-template-columns:repeat(5,1fr);gap:6px;margin:4px 0 8px' });
+    for (const k in Y.LIP_COLORS) { const [n, col] = Y.LIP_COLORS[k]; sw.append(h('button', { class: 'tile' + (mk.lipColor === k ? ' on' : ''), style: 'padding:6px 2px;font-size:11px', onclick: () => { commitNow(() => setMk('lipColor', k)); renderPanel(); } }, h('span', { style: `display:block;width:26px;height:26px;border-radius:50%;margin:0 auto 3px;background:${col}` }), n)); }
+    b.append(sec('💋 Trang điểm',
+      check('Bật trang điểm', () => mk.on, (v) => { tg.forEach((c) => (c.makeup.on = v)); saveMk(); if (v) Y.loadFace().then(() => renderPanel()); }),
+      h('p', { class: 'hint' }, stTxt),
+      slider('Son môi', 0, 100, 1, () => mk.lip, (v) => setMk('lip', v)), sw,
+      slider('Má hồng', 0, 100, 1, () => mk.blush, (v) => setMk('blush', v)),
+      slider('Trắng răng', 0, 100, 1, () => mk.teeth, (v) => setMk('teeth', v)),
+      slider('Mắt to', 0, 100, 1, () => mk.eyes, (v) => setMk('eyes', v)),
+      slider('Mặt thon', 0, 100, 1, () => mk.slim, (v) => setMk('slim', v)),
+      h('p', { class: 'hint' }, 'App tự tìm môi, má, mắt trên từng khung hình, chạy ngay trên máy, không gửi video đi đâu. Mặt quay nghiêng nhiều, che tay hoặc tối quá thì chỗ đó tạm không trang điểm. Mắt to và Mặt thon để nhẹ (dưới 40) cho tự nhiên.')));
   };
   /* --- Điều chỉnh --- */
   PANELS.adjust = (b) => {

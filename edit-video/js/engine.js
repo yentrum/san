@@ -217,15 +217,18 @@
     if (c.type === 'image') src = m.img; else { src = elFor(c, frameId); if (src) syncVideo(c, t, src); if (src && src.readyState < 2) src = null; if (src) { sw = src.videoWidth; sh = src.videoHeight; } }
     if (!src || !sw) return;
     const an = animState(c, t), tf = c.tf, ex = extra || {};
+    let kb = 1; if (main && c.kb) { const k = clamp((t - c.start) / Math.max(0.01, c.dur), 0, 1); kb = c.kb[0] + (c.kb[1] - c.kb[0]) * ease.inOut(k); }
     const cover = Math.max(W / sw, H / sh), contain = Math.min(W / sw, H / sh);
     const base = main ? (c.fit === 'contain' ? contain : cover) : contain * 0.5;
-    const sc = base * tf.s * an.s * (ex.s || 1), dw = sw * sc, dh = sh * sc;
+    const sc = base * tf.s * kb * an.s * (ex.s || 1), dw = sw * sc, dh = sh * sc;
     const cx = W * (tf.x + an.dx + (ex.dx || 0)), cy = H * (tf.y + an.dy + (ex.dy || 0));
     ctx.save();
     ctx.globalAlpha = clamp(tf.o * an.o * (ex.o == null ? 1 : ex.o), 0, 1);
     const f = clipFilter(c) + (an.blur ? ` blur(${an.blur}px)` : '') + (ex.blur ? ` blur(${ex.blur}px)` : ''); if (f) ctx.filter = f;
     ctx.translate(cx, cy); if (tf.r) ctx.rotate((tf.r * Math.PI) / 180); if (tf.flip) ctx.scale(-1, 1);
     ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+    // mịn da (làm mềm cả khung, không nhận diện riêng khuôn mặt)
+    const sm = main && c.adj && c.adj.smooth; if (sm > 0) { ctx.filter = (f ? f + ' ' : '') + `blur(${(1.5 + sm / 25) * Math.min(W, H) / 1080}px)`; ctx.globalAlpha *= Math.min(0.6, sm / 160); ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh); }
     ctx.restore();
     Y.boxes[c.id] = { x: cx - dw / 2, y: cy - dh / 2, w: dw, h: dh, layer: main ? 0 : 1 };
     if (!main) { ctx.save(); ctx.translate(cx, cy); ctx.restore(); }
@@ -245,6 +248,7 @@
     let xa = {}, xb = {};
     switch (tr.type) {
       case 'fade': A(); xb = { o: e }; B(); break;
+      case 'smooth': xa = { s: 1 + e * 0.05 }; A(); xb = { o: e, s: 1.05 - e * 0.05, blur: (1 - e) * 4 }; B(); break;
       case 'black': case 'white': if (k < 0.5) A(); else B(); ctx.fillStyle = tr.type === 'black' ? `rgba(0,0,0,${1 - Math.abs(k - 0.5) * 2})` : `rgba(255,255,255,${1 - Math.abs(k - 0.5) * 2})`; ctx.fillRect(0, 0, W, H); break;
       case 'slideLeft': xa = { dx: -e }; A(); xb = { dx: 1 - e }; B(); break;
       case 'slideUp': xa = { dy: -e }; A(); xb = { dy: 1 - e }; B(); break;

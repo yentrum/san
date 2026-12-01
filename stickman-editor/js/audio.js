@@ -160,6 +160,25 @@
     return { gaps, start: first * 0.02, end: (last + 1) * 0.02 };
   };
 
+  // cắt khoảng lặng thừa + tiếng "ờ, ừm" ngắn đứng riêng trong bản thu (giữ nghỉ ngắn cho tự nhiên)
+  A.trimSilence = function (buf, keep = 0.16, minGap = 0.32) {
+    const sr = buf.sampleRate, d0 = buf.getChannelData(0), win = Math.floor(sr * 0.02), n = Math.floor(d0.length / win), rms = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < win; j += 2) s += d0[i * win + j] ** 2; rms[i] = Math.sqrt(s / (win / 2)); }
+    const sorted = Array.from(rms).sort((a, b) => a - b), peak = sorted[Math.floor(n * 0.95)] || 0.1, th = Math.max(0.004, peak * 0.06);
+    let segs = []; let st = -1;
+    for (let i = 0; i <= n; i++) { const on = i < n && rms[i] >= th; if (on && st < 0) st = i; if (!on && st >= 0) { segs.push([st * 0.02, i * 0.02]); st = -1; } }
+    const merged = []; for (const r of segs) { const l = merged[merged.length - 1]; if (l && r[0] - l[1] < minGap) l[1] = r[1]; else merged.push(r.slice()); }
+    segs = merged.filter(([a, b], i, arr) => { const pv = arr[i - 1], nx = arr[i + 1]; return b - a >= 0.12 && !(arr.length > 2 && b - a < 0.4 && (!pv || a - pv[1] > 0.35) && (!nx || nx[0] - b > 0.35)); });
+    if (!segs.length) return { buf, cut: 0 };
+    const parts = segs.map(([a, b]) => [Math.max(0, a - keep / 2), Math.min(buf.duration, b + keep / 2)]);
+    const len = parts.reduce((x, [a, b]) => x + Math.round((b - a) * sr), 0), out = A.ctx.createBuffer(buf.numberOfChannels, len, sr), fade = Math.floor(sr * 0.012);
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+      const src = buf.getChannelData(ch), dst = out.getChannelData(ch); let o = 0;
+      for (const [a, b] of parts) { const s = Math.round(a * sr), e = Math.round(b * sr), L = e - s; for (let k = 0; k < L; k++) { let g = 1; if (k < fade) g = k / fade; else if (L - k < fade) g = (L - k) / fade; dst[o + k] = (src[s + k] || 0) * g; } o += L; }
+    }
+    return { buf: out, cut: buf.duration - out.duration };
+  };
+
   // chia lại thời lượng các cảnh theo giọng đọc
   A.syncScenes = function (p, buf) {
     const n = p.scenes.length; if (!n) return null;

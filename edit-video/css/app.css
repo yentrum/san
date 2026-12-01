@@ -162,3 +162,10 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:4px;p
 .install .x{margin-left:auto;background:transparent;border:0;font-size:18px;color:var(--muted);padding:0 4px}
 .install .shr{display:inline-block;width:16px;height:16px;vertical-align:-3px}
 @media (min-width:900px){.install{left:auto;right:20px;bottom:20px;width:360px}}
+
+/* báo cáo kiểm tra chất lượng */
+.qa{max-height:60vh;overflow:auto;margin-top:6px}
+.qa-score{display:flex;align-items:baseline;gap:10px;padding:10px 12px;border-radius:10px;background:var(--bg2,#00000010);margin-bottom:8px}
+.qa-score b{font-size:28px}.qa-score.good b{color:#2fb35a}.qa-score.ok b{color:#EBB833}.qa-score.bad b{color:#e5383b}
+.qa-g{display:flex;justify-content:space-between;margin:10px 0 4px;font-size:13px}
+.qa-i{font-size:13px;padding:3px 0;line-height:1.35}.qa-i small{display:block;opacity:.65;margin-left:22px}

@@ -20,7 +20,7 @@ Quay đại rồi hy vọng viral thì rất nguy hiểm. Một kịch bản 30 
 Bạn dừng lại đúng lúc thuật toán bắt đầu đẩy video của bạn. Tưởng tượng chạy 100 mét mà quay đầu ở mét thứ 90!
 Hãy kiên trì, đập tan nỗi sợ thất bại và làm đủ 30 video.
 
-Làm đúng 3 điều này, bạn sẽ thấy doanh số tăng trưởng từng tuần. Theo dõi page để nhận thêm ứng dụng AI cho seller nhé!`,
+Làm đúng 3 điều này, bạn sẽ thấy doanh số tăng trưởng từng tuần.`,
   },
   {
     name: 'AI giúp seller tiết kiệm thời gian',

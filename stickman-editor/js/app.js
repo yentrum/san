@@ -272,7 +272,7 @@
       h('div', { class: 'row' }, select('Kiểu', 'character.style', { coat: 'Áo khoác', stick: 'Người que thuần' }), select('Nón', 'character.hat', hats)),
       color('Màu áo (đè lên tông cảnh)', 'character.coat'), color('Màu quần', 'character.pants'), check('Đeo khăn', 'character.scarf'), color('Màu khăn', 'character.scarfColor'), check('Đeo kính', 'character.glasses'), color('Màu nón', 'character.hatColor'), check('Nhép miệng theo lời thoại', 'character.mouthSync'),
       h('div', { class: 'hr' }), h('div', { class: 'lbl' }, 'Phụ đề'),
-      select('Kiểu chữ', 'subs.style', { box: 'Hộp tối + tô từ đang đọc', pop: 'Chữ nổi viền (TikTok)', classic: 'Cổ điển có bóng' }), select('Vị trí', 'subs.pos', { bottom: 'Dưới', middle: 'Giữa', top: 'Trên' }),
+      select('Kiểu chữ', 'subs.style', { mau1: 'Theo video mẫu (in hoa, viền đen, từ khoá vàng)', box: 'Hộp tối + tô từ đang đọc', pop: 'Chữ nổi viền (TikTok)', classic: 'Cổ điển có bóng' }), select('Vị trí', 'subs.pos', { bottom: 'Dưới', middle: 'Giữa', top: 'Trên' }),
       slider('Cỡ chữ', 'subs.size', 28, 80, 1, (v) => v + 'px'), color('Màu từ đang đọc', 'subs.color'), color('Màu từ khoá', 'subs.color2'),
       h('div', { class: 'hr' }), h('div', { class: 'lbl' }, 'Màu phim (toàn video)'),
       slider('Nhiệt màu (lạnh ↔ ấm)', 'grade.temp', -1, 1, 0.01, (v) => v.toFixed(2)), slider('Tương phản', 'grade.contrast', 0, 1, 0.01, (v) => v.toFixed(2)), slider('Bão hoà', 'grade.sat', -1, 1, 0.01, (v) => v.toFixed(2)),
@@ -296,12 +296,13 @@
     g.append(h('div', { class: 'scard add', onclick: addScene }, '＋ Tạo thêm'));
   }
   function updateVoiceInfo() { const el = $('#voiceInfo'); if (!el) return; const b = AU.voice.buffer; el.textContent = b ? `🎙 ${AU.voice.name} · ${b.duration.toFixed(1)}s` + (AU.voice.sig && AU.voice.sig !== sig() ? ' — ⚠ chữ đã sửa, hãy tạo lại giọng' : '') : S.p.voice.mode === 'browser' ? '🎙 Đang dùng giọng trình duyệt' : 'Chưa có giọng đọc.'; }
-  function setVoiceBuffer(buf, name, auto = true) {
+  function setVoiceBuffer(buf, name, auto = true, trim = false) {
+    if (trim && S.p.voice.trim !== false) { try { const r = AU.trimSilence(buf); if (r.cut > 0.2) { buf = r.buf; toast(`Đã cắt ${r.cut.toFixed(1)} giây lặng và ấp úng trong bản thu`); } } catch (e) {} }
     AU.voice.buffer = buf; AU.voice.name = name; AU.voice.peaks = AU.peaks(buf); S.p.voice.mode = 'file'; AU.voice.sig = sig(); updateVoiceInfo();
     if (S.p.scenes.length && auto) syncVoice(true); else buildTimeline();
   }
   async function setVoice(f) {
-    try { toast('Đang đọc file âm thanh…'); setVoiceBuffer(await AU.loadAudio(f), f.name); } catch (e) { toast('Không đọc được file âm thanh này'); }
+    try { toast('Đang đọc file âm thanh…'); setVoiceBuffer(await AU.loadAudio(f), f.name, true, true); } catch (e) { toast('Không đọc được file âm thanh này'); }
   }
   const sig = () => hashStr(S.p.scenes.map((s) => s.text).join('|'));
   function clearVoice() { AU.voice.buffer = null; AU.voice.name = ''; S.p.voice.mode = 'none'; speechSynthesis && speechSynthesis.cancel(); updateVoiceInfo(); buildTimeline(); }
@@ -312,19 +313,19 @@
     try {
       AU.init(); const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }), chunks = [];
       micRec = new MediaRecorder(stream); micRec.ondataavailable = (e) => chunks.push(e.data);
-      micRec.onstop = async () => { stream.getTracks().forEach((t) => t.stop()); micRec = null; btn.textContent = '🎤 Thu âm bằng micro'; try { setVoiceBuffer(await AU.ctx.decodeAudioData(await new Blob(chunks).arrayBuffer()), 'Thu âm micro'); } catch (e) { toast('Không đọc được bản thu'); } };
+      micRec.onstop = async () => { stream.getTracks().forEach((t) => t.stop()); micRec = null; btn.textContent = '🎤 Thu âm bằng micro'; try { setVoiceBuffer(await AU.ctx.decodeAudioData(await new Blob(chunks).arrayBuffer()), 'Thu âm micro', true, true); } catch (e) { toast('Không đọc được bản thu'); } };
       micRec.start(); btn.textContent = '■ Dừng thu âm'; toast('Đang thu — đọc lần lượt kịch bản, nghỉ một nhịp giữa các câu để cảnh khớp đúng');
     } catch (e) { toast('Không mở được micro — hãy cho phép quyền micro cho trang này'); }
   }
   // ---- giọng AI theo từng cảnh
   const ttsCache = new Map();
-  const getKey = (p) => localStorage.getItem('sm_key_' + p) || '';
+  const getKey = (p) => localStorage.getItem('sm_key_' + p) || (p === 'eleven' ? (() => { try { return JSON.parse(localStorage.getItem('ytedit:elKey') || '""'); } catch (e) { return ''; } })() : '');
   async function ttsFetch(text) {
     const v = S.p.voice, ck = [v.provider, v.provider === 'eleven' ? v.elVoice : v.oaVoice, text].join('|');
     if (ttsCache.has(ck)) return ttsCache.get(ck);
     let r;
     if (v.provider === 'openai') r = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + getKey('openai') }, body: JSON.stringify({ model: v.oaModel || 'gpt-4o-mini-tts', voice: v.oaVoice, input: text, response_format: 'mp3' }) });
-    else r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(v.elVoice) + '?output_format=mp3_44100_128', { method: 'POST', headers: { 'content-type': 'application/json', 'xi-api-key': getKey('eleven') }, body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' }) });
+    else r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(v.elVoice) + '?output_format=mp3_44100_128', { method: 'POST', headers: { 'content-type': 'application/json', 'xi-api-key': getKey('eleven') }, body: JSON.stringify({ text, model_id: 'eleven_turbo_v2_5', language_code: 'vi', voice_settings: { stability: 0.45, similarity_boost: 0.9, style: 0.25, use_speaker_boost: true } }) });
     if (!r.ok) throw new Error(`${v.provider === 'openai' ? 'OpenAI' : 'ElevenLabs'} trả lỗi ${r.status}: ${(await r.text()).slice(0, 120)}`);
     const buf = await AU.ctx.decodeAudioData(await r.arrayBuffer());
     ttsCache.set(ck, buf); return buf;
@@ -355,7 +356,20 @@
     const box = $('#vprov'); if (!box) return; box.innerHTML = ''; const v = S.p.voice;
     const keyIn = (name) => { const i = h('input', { type: 'password', placeholder: 'Dán API key…', autocomplete: 'off' }); i.value = getKey(name); i.oninput = () => { try { localStorage.setItem('sm_key_' + name, i.value.trim()); } catch (e) {} }; return F('API key (chỉ lưu trong trình duyệt này)', i); };
     if (v.provider === 'openai') box.append(keyIn('openai'), F('Giọng', h('select', { onchange: (e) => { v.oaVoice = e.target.value; save(); } }, ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer'].map((x) => h('option', { value: x, selected: x === v.oaVoice }, x)))));
-    else if (v.provider === 'eleven') box.append(keyIn('eleven'), F('Voice ID (ElevenLabs)', h('input', { type: 'text', value: v.elVoice, oninput: (e) => { v.elVoice = e.target.value.trim(); save(); } })));
+    else if (v.provider === 'eleven') {
+      const idIn = h('input', { type: 'text', value: v.elVoice, oninput: (e) => { v.elVoice = e.target.value.trim(); save(); } });
+      const cf = h('input', { type: 'file', accept: 'audio/*,video/*', multiple: true, hidden: true, onchange: async (e) => {
+        const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; if (!getKey('eleven')) { toast('Dán API key ElevenLabs trước'); return; }
+        try { toast('Đang tạo giọng của chị…'); const fd = new FormData(); fd.append('name', 'Giọng Yến Trùm'); fd.append('remove_background_noise', 'true'); files.forEach((f) => fd.append('files', f, f.name));
+          const r = await fetch('https://api.elevenlabs.io/v1/voices/add', { method: 'POST', headers: { 'xi-api-key': getKey('eleven') }, body: fd });
+          if (!r.ok) throw new Error(r.status === 401 ? 'key sai' : (await r.text()).slice(0, 140));
+          v.elVoice = (await r.json()).voice_id; idIn.value = v.elVoice; save(); try { localStorage.setItem('sm_myvoice', v.elVoice); } catch (e2) {} toast('Xong! Đã có giọng của chị, bấm "Tạo giọng đọc cho cả video".');
+        } catch (err) { toast('Không tạo được giọng: ' + err.message); } } });
+      const mine = localStorage.getItem('sm_myvoice') || (() => { try { return JSON.parse(localStorage.getItem('ytedit:elVoiceId') || '""'); } catch (e) { return ''; } })();
+      box.append(keyIn('eleven'), F('Voice ID (ElevenLabs)', idIn),
+        h('div', { class: 'row' }, h('button', { onclick: () => cf.click() }, '🎙 Tạo giọng của chị từ file mẫu'), mine && mine !== v.elVoice ? h('button', { onclick: () => { v.elVoice = mine; idIn.value = mine; save(); } }, 'Dùng giọng của chị') : null), cf,
+        h('div', { class: 'muted small' }, 'Tải 1–3 phút giọng chị nói rõ, ít tạp âm (file ghi âm hoặc video cũ). Cần gói Starter ElevenLabs trở lên. Giọng sẽ rất giống nhưng không giống tuyệt đối.'));
+    }
     else {
       const sel = h('select', { onchange: (e) => { v.browserVoice = e.target.value; save(); } });
       const fill = () => { const vs = (speechSynthesis.getVoices() || []).filter((x) => /^(vi|en)/i.test(x.lang)); sel.innerHTML = ''; if (!vs.length) sel.append(h('option', { value: '' }, 'Tự động (không thấy giọng cài sẵn)')); vs.forEach((x) => sel.append(h('option', { value: x.name, selected: x.name === v.browserVoice }, `${x.name} (${x.lang})`))); };

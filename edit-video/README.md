@@ -17,14 +17,27 @@ Mở `edit-video/index.html` (hoặc link GitHub Pages `/edit-video/`) bằng Ch
 - Điện thoại: thanh công cụ nằm dưới, bảng chỉnh trượt lên từ đáy
 
 ## ✨ Tự động edit kiểu Yến Trùm (một nút)
-1. Cắt khoảng lặng, ấp úng
-2. Đổi khung zoom xen kẽ (punch-in) + zoom nhấn từ khoá
-3. Làm rõ giọng, lọc màu
-4. Phụ đề chạy từng từ, tô màu từ khoá (dán kịch bản miễn phí, hoặc Whisper nếu có OpenAI key)
-5. Chữ hook 3 giây đầu, kết video "Thả tim & Follow", logo góc
+0. Chọn **loại video**. Mặc định là **Theo video mẫu chị gửi**: đổi hình ~3 giây, zoom giật sát mặt ở câu nhấn, chữ in hoa Anton trắng viền đen + từ khoá vàng, tông sáng, mịn da, nhạc nhỏ chạy suốt, tự chèn cảnh trám. Các loại khác (chia sẻ kiến thức, đào tạo, bán hàng/review, storytelling): mỗi loại có nhịp cắt, độ zoom, chuyển cảnh, nhạc riêng.
+1. Cắt khoảng lặng; cắt ấp úng "ờ, ừm"; cắt chữ nói lắp và câu nói hỏng rồi nói lại (chính xác khi có OpenAI key để Whisper nghe từng chữ, không có key thì chỉ cắt được "ờ, ừm" ngắn đứng riêng)
+2. Chuyển cảnh mượt ở mỗi chỗ cắt (hoà + zoom nhẹ), zoom vào / zoom ra xen kẽ từng cảnh + zoom nhấn từ khoá
+3. Làm rõ giọng, cân âm lượng giữa các đoạn; tự cân sáng & cân bằng trắng nhẹ tay để giữ màu da
+4. Phụ đề chạy từng từ, tô màu từ khoá (dán kịch bản miễn phí, hoặc Whisper)
+5. Chữ hook 3 giây đầu. Không chèn logo, không chèn màn kết.
 6. Nhạc nền tự sinh + hiệu ứng âm thanh (không bản quyền)
+7. **🔍 Kiểm tra chất lượng & chấm điểm**: chấm /100 theo 8 nhóm (hook, cấu trúc, nhịp, hình, tiếng, phụ đề, thương hiệu, truyền tải) bằng những gì app đo được, kèm danh sách việc chị cần tự xem (ý nghĩa nội dung, chính tả, phụ đề che sản phẩm, cảnh rung).
+
+Cảnh trám: bấm "🎞 Thêm cảnh trám" trong mục Tự động, app tự chèn phủ kín 3–6 giây, giọng vẫn chạy.
+
+Mịn da: làm mềm cả khung (không nhận diện riêng khuôn mặt), chỉnh ở Điều chỉnh → Mịn da.
+
+Chưa làm được trên trình duyệt: trang điểm, mịn da riêng vùng mặt, tracking đối tượng, tách nền AI, tự chèn B-roll, tự sắp xếp lại cảnh theo ý nghĩa.
 
 Xong vẫn chỉnh từng chỗ trên timeline, bấm ↶ để quay lại.
+
+## 🎙 Giọng AI của chính chị
+Dùng khi không thu được tiếng: mục **Giọng AI** → dán key ElevenLabs (gói Starter trở lên) → thu 1–3 phút giọng ngay trong app hoặc tải file → "Tạo giọng của chị" → dán kịch bản → "Đọc cả bài". App đặt giọng lên timeline, tắt tiếng gốc (tuỳ chọn) và làm phụ đề khớp từng chữ. Giọng rất giống nếu mẫu sạch, nhưng không giống tuyệt đối. Que Studio dùng chung key và giọng này.
+
+Ngoài ra: tải ảnh bìa (khung đang dừng) trong hộp Xuất video; Whisper được nhắc sẵn tên riêng (Yến Trùm, TikTok Shop, Shopee…) và từ khoá để nghe đúng hơn.
 
 ## Tính năng chỉnh tay
 - Nhập video, ảnh, nhạc; lớp phủ (picture-in-picture); nền mờ khi video không phủ kín
@@ -38,7 +51,7 @@ Xong vẫn chỉnh từng chỗ trên timeline, bấm ↶ để quay lại.
 - Tự lưu dự án và video trong trình duyệt, mở lại vẫn còn
 
 ## Phong cách Yến Trùm
-Mục **Phong cách** giữ toàn bộ thông số (màu, zoom, nhịp cắt, phụ đề, hook, SFX, nhạc, logo). Bản đầu là **thông số đoán**, chưa đo từ video mẫu. Có thể:
+Mục **Phong cách** giữ toàn bộ thông số (màu, zoom, nhịp cắt, phụ đề, hook, SFX, nhạc, chuyển cảnh). Bản đầu là **thông số đoán**, chưa đo từ video mẫu. Có thể:
 - **Học nhịp từ video mẫu**: app đo tốc độ đổi cảnh và khoảng nghỉ rồi áp vào.
 - **Nạp `style-tokens.json`** sinh ra từ skill phân tích video mẫu.
 
@@ -53,6 +66,8 @@ index.html
 css/app.css
 js/lib.js     phong cách mặc định, kiểu chữ, bộ lọc, hiệu ứng, âm thanh tự sinh, dò giọng nói
 js/engine.js  dự án, media, dựng khung hình, trộn âm, phát, xuất
-js/auto.js    tự động edit, phụ đề (Whisper / kịch bản), học nhịp video mẫu
+js/auto.js    tự động edit, cắt ấp úng/câu lặp, phụ đề (Whisper / kịch bản), học nhịp video mẫu
+js/voice.js   nhân bản giọng chị (ElevenLabs), đọc kịch bản, phụ đề theo giọng AI
+js/pro.js     kiểu dựng theo loại video, cân sáng/màu, cân âm lượng, kiểm tra & chấm điểm
 js/ui.js      giao diện, timeline, bảng thuộc tính
 ```

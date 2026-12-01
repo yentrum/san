@@ -58,7 +58,7 @@
     scenes: [],
     character: { name: 'Que', style: 'coat', head: '#111114', coat: '#8f9298', pants: '#1b1b1f', scarf: true, scarfColor: '#1f8a84', glasses: true, hat: 'none', hatColor: '#e5483b', mouthSync: true },
     grade: { temp: 0.12, contrast: 0.3, sat: 0.15, vignette: 0.35, grain: 0.25 },
-    subs: { on: true, style: 'box', size: 46, pos: 'bottom', color: '#ffd23f', color2: '#ff7a59' },
+    subs: { on: true, style: 'mau1', size: 46, pos: 'bottom', color: '#ffd23f', color2: '#ff7a59' },
     music: { style: 'lofi', vol: 0.35, duck: true },
     voice: { vol: 1, mode: 'none', provider: 'browser', oaVoice: 'nova', oaModel: 'gpt-4o-mini-tts', elVoice: 'EXAVITQu4vr4xnSDxMaL', browserVoice: '' },
     mark: { text: '', pos: 'tr', opacity: 0.85, logo: '' },

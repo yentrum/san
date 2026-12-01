@@ -187,7 +187,7 @@
       if (i > 0 && !opt.smooth) c.trans = { type: 'none', d: 0.4 };
       c.enhance = !!(opt.voice && S.voice.enhance);
       if (opt.filter) c.filter = { name: S.filter.name, k: S.filter.k };
-      if (opt.filter && S.beauty) c.adj = Object.assign(c.adj || {}, { smooth: S.beauty.smooth || 0 });
+      if (!c.beauty) c.beauty = Object.assign({}, Y.BEAUTY_DEFAULT, S.beauty && S.beauty.smooth ? { smooth: S.beauty.smooth } : {}); // mặc định làm đẹp mặt
     });
     if (opt.filter) await Y.autoColor(Y.trackClips('main'), say);
     if (opt.voice) Y.levelAudio(Y.trackClips('main'));

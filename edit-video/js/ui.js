@@ -273,7 +273,7 @@
 
   /* ===== thanh bên trái (các mục) ===== */
   const TABS = [
-    ['auto', '✨', 'Tự động'], ['voice', '🎙', 'Giọng AI'], ['media', '📁', 'Phương tiện'], ['audio', '🎵', 'Âm thanh'], ['text', 'T', 'Văn bản'], ['sticker', '😀', 'Nhãn dán'],
+    ['auto', '✨', 'Tự động'], ['beauty', '💄', 'Làm đẹp'], ['voice', '🎙', 'Giọng AI'], ['media', '📁', 'Phương tiện'], ['audio', '🎵', 'Âm thanh'], ['text', 'T', 'Văn bản'], ['sticker', '😀', 'Nhãn dán'],
     ['effect', '✦', 'Hiệu ứng'], ['trans', '⇄', 'Chuyển cảnh'], ['caption', 'CC', 'Phụ đề'], ['filter', '◐', 'Bộ lọc'], ['adjust', '☀', 'Điều chỉnh'],
     ['style', '🎨', 'Phong cách'], ['settings', '⚙', 'Cài đặt'],
   ];
@@ -291,6 +291,7 @@
     const end = Y.trackClips('main').reduce((a, c) => Math.max(a, c.start + c.dur), 0);
     const c = Y.makeClip(m.type, { trackId: 'main', mediaId: m.id, start: end, dur: m.type === 'image' ? 3 : m.dur });
     if (m.type === 'video' && Y.style.voice.enhance) c.enhance = false;
+    if (m.type === 'video') c.beauty = Object.assign({}, Y.BEAUTY_DEFAULT, Y.store.get('beauty', {})); // mặt đẹp sẵn khi đưa video vào
     Y.snap(); Y.P.clips.push(c); Y.ripple(); Y.changed(); fitTimeline(); return c;
   }
 
@@ -298,11 +299,24 @@
   const autoOpt = Object.assign({ cut: true, zoom: true, captions: 'whisper', capOn: true, useScript: false, hook: true, music: true, sfx: true, filter: true, clean: true, smooth: true, broll: true, type: 'mau1', voice: true, script: '', hookText: '' }, Y.store.get('autoOpt', {}));
   delete autoOpt.cta; delete autoOpt.logo; if (autoOpt.capOn === undefined) { autoOpt.capOn = autoOpt.captions !== 'none'; autoOpt.useScript = false; }
   const saveAuto = () => Y.store.set('autoOpt', Object.assign({}, autoOpt, { script: '' }));
+  // nút bật/tắt phụ đề tiếng Việt: tắt thì không hiện (cả khi xem và khi xuất), bật lại là hiện ngay
+  function subsToggle() {
+    const on = Y.P.subs !== false && autoOpt.capOn;
+    const i = h('input', { type: 'checkbox' }); i.checked = on;
+    i.onchange = () => {
+      autoOpt.capOn = i.checked; saveAuto(); commitNow(() => (Y.P.subs = i.checked)); renderPanel();
+      const has = Y.P.clips.some((c) => c.type === 'caption');
+      if (i.checked && !has && Y.trackClips('main').length) toast('Đã bật phụ đề. Bấm ✨ Tự động edit (hoặc mục Phụ đề → Tạo phụ đề) để app nghe và viết chữ.', 5000);
+      else toast(i.checked ? 'Đã bật phụ đề tiếng Việt.' : 'Đã tắt phụ đề: video không hiện chữ nữa.');
+    };
+    return h('label', { class: 'chk switch' }, i, h('b', {}, '🇻🇳 Phụ đề tiếng Việt'), h('span', { class: 'hint', style: 'margin:0 0 0 6px' }, on ? 'đang bật: nói đến đâu hiện chữ đến đó' : 'đang tắt: không hiện chữ'));
+  }
   PANELS.auto = (b) => {
     const hasVid = Y.trackClips('main').some((c) => c.type === 'video');
     b.append(h('div', { class: 'note' }, h('b', {}, 'Tự động edit kiểu Yến Trùm. '), 'Chọn video gốc, tick những việc muốn làm, bấm một nút. Xong vẫn sửa từng chỗ được trên timeline.'));
-    if (!hasVid) b.append(h('button', { class: 'btn primary big', onclick: () => pickFiles('main') }, '📁 Chọn video gốc'), h('p', { class: 'hint' }, 'Quay dọc 9:16 là đẹp nhất. Video ngắn dưới 3 phút chạy nhanh nhất trên điện thoại.'));
-    else b.append(h('p', { class: 'hint' }, '✅ Đã có video gốc trên timeline.'));
+    if (!hasVid) b.append(h('button', { class: 'btn primary big', onclick: () => pickFiles('main') }, '📁 Chọn video gốc'), h('p', { class: 'hint' }, 'Quay dọc 9:16 là đẹp nhất. Có thể tick thêm ảnh/video cảnh trám cùng lúc: video dài nhất làm video chính, còn lại app tự làm cảnh trám.'));
+    else b.append(h('p', { class: 'hint' }, '✅ Đã có video gốc trên timeline. Mặt đã được làm đẹp sẵn (chỉnh ở mục 💄 Làm đẹp).'));
+    b.append(sec('Phụ đề', subsToggle()));
     const ck = (k, label) => { const i = h('input', { type: 'checkbox' }); i.checked = !!autoOpt[k]; i.onchange = () => { autoOpt[k] = i.checked; saveAuto(); renderPanel(); }; return h('label', { class: 'chk' }, i, label); };
     const T = Y.VIDEO_TYPES[autoOpt.type] || Y.VIDEO_TYPES.talk;
     b.append(sec('Loại video', select_('Kiểu dựng', Y.VIDEO_TYPES, () => autoOpt.type, (v) => { autoOpt.type = v; saveAuto(); renderPanel(); }), h('p', { class: 'hint' }, T.why)));
@@ -317,9 +331,10 @@
       const ok = h('input', { type: 'password', placeholder: 'sk-…', value: Y.store.get('openaiKey', '') }); ok.onchange = () => Y.store.set('openaiKey', ok.value.trim());
       b.append(sec('Cảnh trám (B-roll)',
         h('p', { class: 'hint' }, nb ? `✅ Đang có ${nb} cảnh trám. App tự chèn phủ kín 3–6 giây đúng đoạn lời, giọng chị vẫn chạy.` : 'Chưa có cảnh trám. Chọn một trong 3 cách dưới.'),
-        h('h4', {}, '1. Lấy từ máy hoặc Google Drive'),
-        h('button', { class: 'btn', style: 'width:100%', onclick: () => pickFiles('broll') }, '📱 Chọn ảnh / video cảnh trám'),
-        h('p', { class: 'hint' }, ios ? 'iPhone: chọn "Thư viện ảnh" để lấy trong máy, hoặc "Chọn tệp" → Google Drive (cần cài app Google Drive) để lấy từ Drive.' : 'Máy tính: chọn trong thư mục. Có Google Drive cho máy tính thì Drive hiện như một ổ đĩa, chọn thẳng trong đó.'),
+        h('h4', {}, '1. Lấy từ Thư viện ảnh, video trên máy'),
+        h('button', { class: 'btn primary', style: 'width:100%', onclick: () => pickFiles('broll') }, ios ? '📱 Lấy cảnh trám từ Thư viện ảnh' : '📁 Lấy cảnh trám từ máy'),
+        h('p', { class: 'hint' }, (ios ? 'Bấm nút → chọn "Thư viện ảnh" → tick nhiều ảnh/video một lượt → Thêm. App tự cắt 3–6 giây, phủ kín khung dọc và tự đặt vào chỗ hình đứng lâu. Muốn lấy từ Drive thì chọn "Chọn tệp" → Google Drive.' : 'Chọn nhiều ảnh/video một lượt. App tự đặt vào chỗ hình đứng lâu. Có Google Drive cho máy tính thì chọn thẳng trong ổ Drive.') + ' Mẹo: lúc chọn video gốc, tick luôn ảnh/video cảnh trám cùng lúc cũng được.'),
+        h('p', { class: 'hint' }, 'Vì quyền riêng tư, trình duyệt không được tự mở Thư viện ảnh của chị; chị chỉ cần chọn 1 lần, phần còn lại app tự làm.'),
         h('h4', {}, '2. Tạo bằng AI theo lời chị nói'),
         select_('Tạo bằng', Y.BROLL_AI, () => ai.engine, (v) => { ai.engine = v; Y.store.set('brollAi', ai); renderPanel(); }),
         slider('Số cảnh', 1, 6, 1, () => ai.n, (v) => { ai.n = v; Y.store.set('brollAi', ai); }),
@@ -337,13 +352,13 @@
     }
     if (autoOpt.hook) b.append(sec('Chữ hook', h('textarea', { rows: 2, placeholder: 'Để trống: lấy câu đầu tiên chị nói', oninput: (e) => (autoOpt.hookText = e.target.value) }, autoOpt.hookText || '')));
     const hasKey = !!Y.store.get('openaiKey', '');
-    const capBox = [ck('capOn', 'Phụ đề tự động: nói đến đâu hiện chữ đến đó')];
+    const capBox = [];
     if (autoOpt.capOn) {
       capBox.push(h('p', { class: 'hint' }, hasKey ? '✅ AI nghe bằng Whisper (OpenAI), chính xác từng chữ, khoảng 150đ mỗi phút video.' : '✅ Miễn phí: app tự nghe giọng ngay trên máy, không cần key. Lần đầu tải bộ nghe về hơi lâu; chữ có thể sai vài chỗ, chạm vào dòng phụ đề để sửa. Muốn chính xác hơn thì dán OpenAI key ở Cài đặt.'));
       capBox.push(ck('useScript', 'Có kịch bản sẵn: dán vào để chữ đúng 100%'));
       if (autoOpt.useScript) capBox.push(h('textarea', { rows: 5, placeholder: 'Dán lời chị nói trong video vào đây. App khớp chữ theo giọng.', oninput: (e) => (autoOpt.script = e.target.value) }, autoOpt.script || ''));
     }
-    b.append(sec('Phụ đề', ...capBox));
+    if (capBox.length) b.append(sec('Cách làm phụ đề', ...capBox));
     b.append(h('button', { class: 'btn primary big', style: 'margin-top:8px', onclick: runAuto }, '✨ Tự động edit'));
     if (hasVid) b.append(h('button', { class: 'btn', style: 'width:100%;margin-top:8px', onclick: runQA }, '🔍 Kiểm tra chất lượng & chấm điểm'));
     b.append(h('p', { class: 'hint' }, 'Thông số (zoom bao nhiêu, màu, font…) lấy ở mục Phong cách. Bấm ↶ để quay lại bản trước khi tự động.'));
@@ -436,12 +451,17 @@
 
   /* --- Phương tiện --- */
   let pickMode = 'lib', pickAfter = false;
-  function pickFiles(mode, after) { pickMode = mode || 'lib'; pickAfter = !!after; $('#fileIn').value = ''; $('#fileIn').click(); }
+  function pickFiles(mode, after) { pickMode = mode || 'lib'; pickAfter = !!after; const fi = $('#fileIn'); fi.accept = pickMode === 'music' ? 'audio/*' : pickMode === 'main' || pickMode === 'broll' ? 'video/*,image/*' : 'video/*,image/*,audio/*'; fi.value = ''; fi.click(); }
   $('#fileIn').onchange = guard(async (e) => {
     const files = [...e.target.files]; if (!files.length) return;
+    // chọn video gốc kèm nhiều ảnh/video cùng lúc: video dài nhất làm video chính, còn lại tự làm cảnh trám
+    let mainFile = null, nAutoBroll = 0;
+    if (pickMode === 'main' && files.length > 1 && !Y.trackClips('main').length) mainFile = files.filter((f) => f.type.startsWith('video')).sort((a, b) => b.size - a.size)[0] || null;
     for (const [i, f] of files.entries()) {
+      if (mainFile && f !== mainFile && /^(image|video)\//.test(f.type)) { busy(`Đang nạp cảnh trám ${f.name} (${i + 1}/${files.length})…`); const m = await Y.addMediaBlob(f, 'Cảnh trám ' + f.name); nAutoBroll++; continue; }
       busy(`Đang nạp ${f.name} (${i + 1}/${files.length})…`);
       const m = await Y.addMediaBlob(f, f.name);
+      if (m.type === 'video' && !m.buf && pickMode !== 'broll') toast('Máy chưa tách được tiếng của video này, app sẽ phát tiếng thẳng từ video. Cắt khoảng lặng và phụ đề tự động có thể không chạy với video này. Chị báo em tên file để em xem nhé.', 9000);
       if (pickMode === 'logo') { m.isLogo = true; m.name = 'Logo ' + f.name; continue; }
       if (pickMode === 'broll') { m.name = 'Cảnh trám ' + f.name; Y.saveMediaBlob(m.id, { blob: m.blob, name: m.name, type: m.type }); continue; }
       if (pickMode === 'music') { addOn('audio', { mediaId: m.id, dur: Math.max(0.5, Math.min(m.dur, Math.max(Y.duration() - at(), 3))), vol: 0.3, fadeOut: 1 }); continue; }
@@ -449,7 +469,8 @@
       else if (m.type === 'audio' && pickMode === 'main') addOn('audio', { mediaId: m.id, dur: m.dur });
     }
     busy(); if (pickMode === 'main' && !Y.P.ratio) {}
-    if (pickMode === 'broll' && Y.trackClips('main').length) { Y.snap(); Y.placeBroll(autoOpt); Y.sortTracks(); Y.changed(); }
+    if (pickMode === 'broll' && Y.trackClips('main').length) { Y.snap(); const n = Y.placeBroll(autoOpt); Y.sortTracks(); Y.changed(); toast(`Đã lấy ${files.length} cảnh trám, chèn ${n} cảnh vào chỗ hình đứng lâu.`, 5000); }
+    if (nAutoBroll) toast(`Video chính: ${mainFile.name}. ${nAutoBroll} ảnh/video còn lại app tự dùng làm cảnh trám khi bấm ✨ Tự động edit.`, 6000);
     autoRatio(); renderAll();
     if (pickAfter) runAuto();
   });
@@ -538,6 +559,7 @@
   const capOpt = { mode: 'whisper', script: '' };
   PANELS.caption = (b) => {
     const caps = Y.P.clips.filter((c) => c.type === 'caption');
+    b.append(sec('', subsToggle()));
     b.append(sec('Tạo phụ đề tự động', segBtns({ whisper: 'Nghe giọng (tự động)', script: 'Có kịch bản sẵn' }, () => capOpt.mode, (v) => { capOpt.mode = v; renderPanel(); })));
     if (capOpt.mode === 'script') b.append(h('textarea', { rows: 5, placeholder: 'Dán lời nói vào đây', oninput: (e) => (capOpt.script = e.target.value) }, capOpt.script));
     else b.append(h('p', { class: 'hint' }, Y.store.get('openaiKey', '') ? '✅ Nghe bằng Whisper (OpenAI), chính xác từng chữ.' : 'Miễn phí, nghe ngay trên máy (không cần key). Có OpenAI key thì chính xác hơn:'), Y.store.get('openaiKey', '') ? '' : keyInput());
@@ -569,12 +591,29 @@
     b.append(g);
     if (s && s.filter) b.append(slider('Cường độ', 0, 1, 0.05, () => s.filter.k, (v) => tg.forEach((c) => c.filter && (c.filter.k = v))));
   };
+  /* --- Làm đẹp mặt --- */
+  PANELS.beauty = (b) => {
+    const tg = visualTargets().filter((c) => c.type === 'video' || c.type === 'image'), s = tg[0];
+    if (!s) { b.append(h('div', { class: 'empty' }, 'Chưa có video. Đưa video vào là mặt được làm đẹp sẵn.')); return; }
+    tg.forEach((c) => { if (!c.beauty) c.beauty = Object.assign({}, Y.BEAUTY_DEFAULT, { on: false }); });
+    const save = () => Y.store.set('beauty', { on: s.beauty.on, smooth: s.beauty.smooth, white: s.beauty.white, rosy: s.beauty.rosy });
+    b.append(h('p', { class: 'hint' }, (Y.sel && tg.length === 1 ? 'Chỉnh clip đang chọn.' : 'Áp cho toàn bộ video chính.') + ' App làm mịn, sáng và hồng hào vùng có màu da (mặt, cổ, tay), giữ nét mắt, tóc, lông mày. Video đưa vào sau sẽ dùng mức chị chọn ở đây.'),
+      check('✨ Bật làm đẹp mặt', () => s.beauty.on, (v) => { tg.forEach((c) => (c.beauty.on = v)); save(); }),
+      slider('Mịn da', 0, 100, 1, () => s.beauty.smooth, (v) => { tg.forEach((c) => (c.beauty.smooth = v, c.beauty.on = true)); save(); }),
+      slider('Sáng da', 0, 100, 1, () => s.beauty.white, (v) => { tg.forEach((c) => (c.beauty.white = v, c.beauty.on = true)); save(); }),
+      slider('Hồng hào', 0, 100, 1, () => s.beauty.rosy, (v) => { tg.forEach((c) => (c.beauty.rosy = v, c.beauty.on = true)); save(); }),
+      h('div', { class: 'btns' },
+        h('button', { class: 'btn', onclick: () => { commitNow(() => tg.forEach((c) => (c.beauty = Object.assign({}, Y.BEAUTY_DEFAULT, { smooth: 25, white: 15, rosy: 10 })))); save(); renderPanel(); } }, 'Nhẹ'),
+        h('button', { class: 'btn', onclick: () => { commitNow(() => tg.forEach((c) => (c.beauty = Object.assign({}, Y.BEAUTY_DEFAULT)))); save(); renderPanel(); } }, 'Vừa'),
+        h('button', { class: 'btn', onclick: () => { commitNow(() => tg.forEach((c) => (c.beauty = Object.assign({}, Y.BEAUTY_DEFAULT, { smooth: 70, white: 40, rosy: 30 })))); save(); renderPanel(); } }, 'Đậm')),
+      h('p', { class: 'hint' }, 'Lưu ý: app nhận vùng da theo màu, chưa nhận từng khuôn mặt, nên phông nền màu be hoặc gỗ cũng có thể mịn đi một chút. Thấy vậy chị kéo "Mịn da" nhỏ lại.'));
+  };
   /* --- Điều chỉnh --- */
   PANELS.adjust = (b) => {
     const tg = visualTargets(), s = tg[0];
     if (!s) { b.append(h('div', { class: 'empty' }, 'Chưa có video.')); return; }
     b.append(h('p', { class: 'hint' }, Y.sel && tg.length === 1 ? 'Chỉnh clip đang chọn.' : 'Chưa chọn clip: chỉnh toàn bộ video chính.'));
-    const A = [['smooth', 'Mịn da'], ['br', 'Độ sáng'], ['ct', 'Tương phản'], ['sat', 'Bão hoà'], ['temp', 'Nhiệt độ màu'], ['vig', 'Tối viền'], ['blur', 'Làm mờ']];
+    const A = [['br', 'Độ sáng'], ['ct', 'Tương phản'], ['sat', 'Bão hoà'], ['temp', 'Nhiệt độ màu'], ['vig', 'Tối viền'], ['blur', 'Làm mờ']];
     for (const [k, n] of A) b.append(slider(n, k === 'vig' || k === 'blur' || k === 'smooth' ? 0 : -100, 100, 1, () => s.adj[k] || 0, (v) => tg.forEach((c) => (c.adj[k] = v))));
     b.append(h('button', { class: 'btn', style: 'width:100%', onclick: () => { commitNow(() => tg.forEach((c) => (c.adj = { br: 0, ct: 0, sat: 0, temp: 0, vig: 0, blur: 0, smooth: 0 }))); renderPanel(); } }, 'Đặt lại'));
   };
@@ -664,7 +703,7 @@
     };
     P.color = () => {
       b.append(select_('Bộ lọc', Y.FILTERS, () => c.filter.name, (v) => (c.filter.name = v)), slider('Cường độ', 0, 1, 0.05, () => c.filter.k, (v) => (c.filter.k = v)));
-      for (const [k, n] of [['smooth', 'Mịn da'], ['br', 'Độ sáng'], ['ct', 'Tương phản'], ['sat', 'Bão hoà'], ['temp', 'Nhiệt độ màu'], ['vig', 'Tối viền'], ['blur', 'Làm mờ']]) b.append(slider(n, k === 'vig' || k === 'blur' || k === 'smooth' ? 0 : -100, 100, 1, () => c.adj[k] || 0, (v) => (c.adj[k] = v)));
+      for (const [k, n] of [['br', 'Độ sáng'], ['ct', 'Tương phản'], ['sat', 'Bão hoà'], ['temp', 'Nhiệt độ màu'], ['vig', 'Tối viền'], ['blur', 'Làm mờ']]) b.append(slider(n, k === 'vig' || k === 'blur' || k === 'smooth' ? 0 : -100, 100, 1, () => c.adj[k] || 0, (v) => (c.adj[k] = v)));
       b.append(h('button', { class: 'btn', style: 'width:100%', onclick: () => { commitNow(() => Y.trackClips('main').forEach((x) => { if (x.filter) { x.filter = Y.deep(c.filter); x.adj = Y.deep(c.adj); } })); toast('Đã áp màu cho cả video chính.'); } }, 'Áp màu này cho cả video chính'));
     };
     P.trans = () => {
@@ -698,7 +737,19 @@
   }
 
   /* ===== xuất video ===== */
-  function download(blob, name) { const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+  function download(blob, name, noShare) {
+    if (Y.isIOS && !noShare && navigator.canShare) { try { const f = new File([blob], name, { type: blob.type || 'application/octet-stream' }); if (navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch((e) => { if (!e || e.name !== 'AbortError') download(blob, name, true); }); return; } } catch (e) {} }
+    const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+  // iPhone/iPad: link tải về không chạy trong app ngoài màn hình chính, phải dùng bảng Chia sẻ → "Lưu video"
+  function saveButtons(blob, file, url) {
+    const canFile = !!(navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
+    const share = () => navigator.share({ files: [file] }).then(() => toast('Đã lưu. Mở app Ảnh hoặc Tệp để xem.')).catch((e) => { if (e && e.name === 'AbortError') return; download(blob, file.name, true); });
+    if (Y.isIOS) {
+      if (canFile) return [h('button', { class: 'btn primary', style: 'width:100%', onclick: share }, '📲 Lưu vào Ảnh / Tệp'), h('p', { class: 'hint' }, 'Bấm nút → chọn "Lưu video" để vào app Ảnh, hoặc "Lưu vào Tệp". Cũng gửi thẳng Zalo, Messenger, TikTok được.')];
+      return [h('a', { class: 'btn primary', style: 'display:block;text-align:center', href: url, download: file.name, target: '_blank' }, '⬇ Mở video để lưu'), h('p', { class: 'hint' }, 'Mở xong bấm nút Chia sẻ ⬆ → "Lưu video". iPhone bản cũ (dưới iOS 15) chưa hỗ trợ lưu thẳng.')];
+    }
+    return [h('div', { class: 'btns' }, h('button', { class: 'btn primary', onclick: () => download(blob, file.name) }, '⬇ Tải về máy'), canFile ? h('button', { class: 'btn', onclick: share }, '📤 Chia sẻ / Lưu') : null)];
+  }
   function openExport() {
     if (!Y.duration()) return toast('Chưa có gì để xuất.');
     Y.pause();
@@ -722,8 +773,7 @@
         const file = new File([r.blob], `${name}.${r.ext}`, { type: r.blob.type }), url = URL.createObjectURL(r.blob);
         c.innerHTML = '';
         c.append(h('h3', {}, '✅ Xuất xong'), h('video', { src: url, controls: true, playsinline: true }), h('p', { class: 'hint' }, `${(r.blob.size / 1e6).toFixed(1)} MB · ${r.ext.toUpperCase()}`),
-          h('div', { class: 'btns' }, h('button', { class: 'btn primary', onclick: () => download(r.blob, file.name) }, '⬇ Tải về máy'),
-            navigator.canShare && navigator.canShare({ files: [file] }) ? h('button', { class: 'btn', onclick: () => navigator.share({ files: [file], title: Y.P.name }).catch(() => {}) }, '📤 Chia sẻ / Lưu') : null),
+          ...saveButtons(r.blob, file, url),
           Y.P.clips.some((x) => x.type === 'caption') ? h('button', { class: 'btn', style: 'width:100%;margin-top:8px', onclick: () => download(new Blob([Y.toSrt()], { type: 'text/plain' }), name + '.srt') }, '⬇ Tải phụ đề .srt') : null,
           h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => { m.hidden = true; URL.revokeObjectURL(url); } }, 'Đóng')));
       }) }, 'Xuất')));

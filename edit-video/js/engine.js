@@ -94,6 +94,23 @@
   /* ===== media ===== */
   let AC = null;
   Y.ac = () => { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; };
+  // iPhone: gạt nút im lặng vẫn phải nghe được tiếng; mở khoá âm thanh ở lần chạm đầu
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  Y.isIOS = IOS;
+  let unlocked = false, keepAlive = null;
+  Y.unlockAudio = function () {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+    const ac = Y.ac(); if (ac.state !== 'running') ac.resume().catch(() => {});
+    if (unlocked) return; unlocked = true;
+    try { const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); } catch (e) {}
+    if (IOS) {
+      // phát 1 tiếng câm liên tục bằng thẻ audio để iPhone chuyển sang chế độ "phát nhạc" (bỏ qua nút im lặng)
+      try { const sr = 8000, b = ac.createBuffer(1, sr / 2, sr); keepAlive = document.createElement('audio'); keepAlive.setAttribute('playsinline', ''); keepAlive.setAttribute('x-webkit-airplay', 'deny'); keepAlive.loop = true; keepAlive.src = URL.createObjectURL(bufToWav(b)); keepAlive.play().catch(() => { unlocked = false; }); } catch (e) {}
+      for (const k in pools) pools[k].forEach((p) => primeEl(p.el));
+    }
+  };
+  ['touchend', 'pointerdown', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, () => Y.unlockAudio(), { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && keepAlive && keepAlive.paused) keepAlive.play().catch(() => {}); });
   Y.addMediaBlob = async function (blob, name, type, id, restoring) {
     id = id || uid(); type = type || (blob.type.startsWith('video') ? 'video' : blob.type.startsWith('image') ? 'image' : 'audio');
     const m = { id, type, name: name || 'media', url: URL.createObjectURL(blob), dur: 5, w: 0, h: 0, buf: null, blob, gen: false };
@@ -141,7 +158,26 @@
     if (!pools[mid]) pools[mid] = [];
     return pools[mid];
   }
-  function newEl(m) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.src = m.url; v.setAttribute('playsinline', ''); v.addEventListener('seeked', () => { if (!Y.playing) Y.requestDraw(); }); return v; }
+  // iPhone chỉ giải mã khung hình khi thẻ video nằm trong trang và đã được "play" 1 lần
+  let hold = null;
+  function primeEl(v) { if (v._primed) return; v._primed = true; const t = v.currentTime; v.play().then(() => { if (!v._live) { v.pause(); v.currentTime = t; } }).catch(() => { v._primed = false; }); }
+  function newEl(m) {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.src = m.url;
+    v.addEventListener('seeked', () => { if (!Y.playing) Y.requestDraw(); }); v.addEventListener('loadeddata', () => Y.requestDraw());
+    if (IOS) {
+      if (!hold) { hold = document.createElement('div'); hold.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0.01;pointer-events:none;z-index:-1'; document.body.append(hold); }
+      v.style.cssText = 'width:2px;height:2px'; hold.append(v); v.load(); v.addEventListener('loadedmetadata', () => primeEl(v), { once: true });
+    }
+    return v;
+  }
+  // video mà máy không tách được tiếng: phát tiếng thẳng từ video (qua bộ trộn để xuất file cũng có tiếng)
+  function elAudio(el, clip, on) {
+    if (!on) { if (el._g) el._g.gain.value = 0; el.muted = true; return; }
+    if (!el._g) { try { const ac = Y.ac(), s = ac.createMediaElementSource(el), g = ac.createGain(); s.connect(g); g.connect(ac.destination); el._g = g; } catch (e) { el._g = null; } }
+    el.muted = false;
+    if (el._g) { el._g.gain.value = clip.vol; if (recDest && el._rec !== recDest) { try { el._g.connect(recDest); el._rec = recDest; } catch (e) {} } }
+    else el.volume = clamp(clip.vol, 0, 1);
+  }
   function elFor(clip, claim) {
     const m = Y.media[clip.mediaId]; if (!m) return null; const pool = poolFor(m.id);
     let e = pool.find((p) => p.clipId === clip.id); if (e) { e.used = claim; return e.el; }
@@ -153,16 +189,20 @@
   function syncVideo(clip, t, el) {
     const want = srcTime(clip, t);
     if (Y.playing) {
+      el._live = true;
+      const m = Y.media[clip.mediaId], tr = Y.track(clip.trackId);
+      elAudio(el, clip, !!(m && !m.buf && clip.vol > 0 && tr && !tr.muted && t < clip.start + clip.dur - 0.03));
       if (el.playbackRate !== clip.speed) el.playbackRate = clip.speed;
       if (Math.abs(el.currentTime - want) > 0.25 && !el.seeking) el.currentTime = want;
       if (el.paused && t < clip.start + clip.dur - 0.05) el.play().catch(() => {});
     } else {
+      el._live = false; if (!el.muted) elAudio(el, clip, false);
       if (!el.paused) el.pause();
       if (Math.abs(el.currentTime - want) > 0.03 && !el.seeking) el.currentTime = want;
     }
   }
   function prefetch(clip) { const el = elFor(clip, frameId); if (!el) return; if (!el.paused) el.pause(); const w = srcTime(clip, clip.start); if (Math.abs(el.currentTime - w) > 0.05 && !el.seeking) el.currentTime = w; }
-  Y.releaseVideos = () => { for (const k in pools) pools[k].forEach((p) => { p.el.pause(); }); };
+  Y.releaseVideos = () => { for (const k in pools) pools[k].forEach((p) => { p.el._live = false; p.el.pause(); if (!p.el.muted) elAudio(p.el, null, false); }); };
 
   /* ===== vẽ khung hình ===== */
   const cv = document.createElement('canvas'), vctx = cv.getContext('2d'); // lớp video
@@ -210,6 +250,30 @@
   }
   function vignette(ctx, W, H, k) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${0.85 * k})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
 
+  /* ===== làm đẹp mặt ===== */
+  Y.BEAUTY_DEFAULT = { on: true, smooth: 45, white: 25, rosy: 20 };
+  Y.beautyOf = (c) => { const b = c.beauty; if (b) return b.on && (b.smooth || b.white || b.rosy) ? b : null; const sm = c.adj && c.adj.smooth; return sm > 0 ? { on: true, smooth: sm, white: 0, rosy: 0 } : null; };
+  const bc = document.createElement('canvas'), bx = bc.getContext('2d', { willReadFrequently: true });
+  function beautyLayer(ctx, src, dw, dh, b, f) {
+    const bw = Y.exporting ? 300 : 200, bh = Math.max(2, Math.round((bw * dh) / dw));
+    if (bc.width !== bw || bc.height !== bh) { bc.width = bw; bc.height = bh; }
+    bx.save(); bx.clearRect(0, 0, bw, bh); if (f) bx.filter = f; bx.imageSmoothingQuality = 'high'; bx.drawImage(src, 0, 0, bw, bh); bx.restore();
+    let id; try { id = bx.getImageData(0, 0, bw, bh); } catch (e) { return; }
+    const d = id.data, sm = (b.smooth || 0) / 100, wh = (b.white || 0) / 100, ro = (b.rosy || 0) / 100;
+    const amt = Math.min(0.75, Math.max(sm * 0.85, wh * 0.55, ro * 0.5));
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], bl = d[i + 2];
+      const y = 0.299 * r + 0.587 * g + 0.114 * bl, cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * bl, cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * bl;
+      const k = clamp(1 - (Math.abs(cr - 152) - 13) / 8, 0, 1) * clamp(1 - (Math.abs(cb - 106) - 18) / 8, 0, 1) * clamp((y - 45) / 30, 0, 1) * clamp((250 - y) / 20, 0, 1);
+      if (k <= 0) { d[i + 3] = 0; continue; }
+      let R = r + (255 - r) * wh * 0.3, G = g + (255 - g) * wh * 0.3, B = bl + (255 - bl) * wh * 0.3;
+      R += ro * 14; G -= ro * 3; B += ro * 2;
+      d[i] = clamp(R, 0, 255); d[i + 1] = clamp(G, 0, 255); d[i + 2] = clamp(B, 0, 255); d[i + 3] = 255 * k * amt;
+    }
+    bx.putImageData(id, 0, 0);
+    ctx.save(); ctx.filter = 'none'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bc, -dw / 2, -dh / 2, dw, dh); ctx.restore();
+  }
+
   // vẽ 1 clip hình (video/ảnh) vào ctx
   function drawVisual(ctx, c, t, W, H, main, extra) {
     const m = Y.media[c.mediaId]; if (!m) return;
@@ -227,8 +291,8 @@
     const f = clipFilter(c) + (an.blur ? ` blur(${an.blur}px)` : '') + (ex.blur ? ` blur(${ex.blur}px)` : ''); if (f) ctx.filter = f;
     ctx.translate(cx, cy); if (tf.r) ctx.rotate((tf.r * Math.PI) / 180); if (tf.flip) ctx.scale(-1, 1);
     ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
-    // mịn da (làm mềm cả khung, không nhận diện riêng khuôn mặt)
-    const sm = main && c.adj && c.adj.smooth; if (sm > 0) { ctx.filter = (f ? f + ' ' : '') + `blur(${(1.5 + sm / 25) * Math.min(W, H) / 1080}px)`; ctx.globalAlpha *= Math.min(0.6, sm / 160); ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh); }
+    // làm đẹp: chỉ làm mịn / sáng / hồng vùng có màu da (mặt, cổ, tay), giữ nét mắt, tóc, chữ
+    if (main) { const b = Y.beautyOf(c); if (b) beautyLayer(ctx, src, dw, dh, b, f); }
     ctx.restore();
     Y.boxes[c.id] = { x: cx - dw / 2, y: cy - dh / 2, w: dw, h: dh, layer: main ? 0 : 1 };
     if (!main) { ctx.save(); ctx.translate(cx, cy); ctx.restore(); }
@@ -378,7 +442,7 @@
       }
     }
     // chữ, nhãn dán, phụ đề
-    for (const tr of tracks) if ((tr.type === 'text' || tr.type === 'sticker' || tr.type === 'caption') && !tr.hidden) for (const c of Y.trackClips(tr.id)) if (at(c)) drawText(ctx, c, t, W, H);
+    for (const tr of tracks) if ((tr.type === 'text' || tr.type === 'sticker' || tr.type === 'caption') && !tr.hidden) for (const c of Y.trackClips(tr.id)) if (at(c) && !(c.type === 'caption' && Y.P.subs === false)) drawText(ctx, c, t, W, H);
     if (!drawn && !main.length && !(opts && opts.export)) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.font = `600 ${Math.min(W, H) * 0.04}px "Be Vietnam Pro", sans-serif`; ctx.textAlign = 'center'; ctx.fillText('Thêm video vào để bắt đầu', W / 2, H / 2); }
   };
 
@@ -427,6 +491,7 @@
   Y.play = async function (from, opts) {
     opts = opts || {};
     if (Y.playing) Y.pause();
+    Y.unlockAudio(); recDest = opts.dest || null;
     const dur = Y.duration(); if (!dur) return;
     from = from == null ? Y.time : from; if (from >= dur - 0.05) from = 0;
     const ac = Y.ac(); await Y.renderMix();

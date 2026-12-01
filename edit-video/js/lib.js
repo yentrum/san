@@ -27,7 +27,7 @@
     brand: { name: 'Yến Trùm' },
     colors: { primary: '#EBB833', primaryInk: '#2B2210', highlight: '#FFD43B', text: '#FFFFFF', stroke: '#000000', danger: '#FF4D4F' },
     cut: { sensitivity: 0.6, keepPauseMs: 80, minSilenceMs: 250, maxShotSec: 4, fillers: true, repeats: true },
-    caption: { font: 'Be Vietnam Pro', weight: 800, size: 74, y: 0.70, wordsPerGroup: 3, maxChars: 20, upper: false, strokeW: 10, preset: 'capWhite', anim: 'pop', karaoke: true },
+    caption: { font: 'Be Vietnam Pro', weight: 800, size: 74, y: 0.78, wordsPerGroup: 3, maxChars: 20, upper: false, strokeW: 10, preset: 'capWhite', anim: 'pop', karaoke: true },
     keywords: ['ai', 'miễn phí', 'free', 'đơn', 'doanh thu', 'triệu', 'tỷ', 'nghìn', '%', 'bí quyết', 'sai lầm', 'tự động', 'affiliate', 'seller', 'chốt đơn', 'lãi', 'hoa hồng', 'nhanh', 'dễ'],
     zoom: { punch: 1.15, inOut: true, inOutAmt: 0.06, gapSec: 7, keywordPop: true, popScale: 1.06, popGapSec: 8 },
     trans: { type: 'smooth', d: 0.24 },

@@ -26,7 +26,11 @@ Mở `edit-video/index.html` (hoặc link GitHub Pages `/edit-video/`) bằng Ch
 6. Nhạc nền tự sinh + hiệu ứng âm thanh (không bản quyền)
 7. **🔍 Kiểm tra chất lượng & chấm điểm**: chấm /100 theo 8 nhóm (hook, cấu trúc, nhịp, hình, tiếng, phụ đề, thương hiệu, truyền tải) bằng những gì app đo được, kèm danh sách việc chị cần tự xem (ý nghĩa nội dung, chính tả, phụ đề che sản phẩm, cảnh rung).
 
-Cảnh trám: bấm "🎞 Thêm cảnh trám" trong mục Tự động, app tự chèn phủ kín 3–6 giây, giọng vẫn chạy.
+Cảnh trám (mục Tự động → Cảnh trám), app tự chèn phủ kín 3–6 giây đúng đoạn lời, giọng vẫn chạy:
+- Lấy từ máy: iPhone chọn Thư viện ảnh, hoặc Chọn tệp → Google Drive (cần app Google Drive). Máy tính chọn trong thư mục / ổ Google Drive cho máy tính.
+- Tạo bằng AI theo lời nói: ảnh qua OpenAI Images (`gpt-image-1`, key OpenAI) hoặc video qua Veo 3 / Veo 3 Fast (Gemini API, key Google AI Studio có bật trả phí). Ảnh tĩnh tự trôi zoom chậm.
+
+Zoom: chỉ đẩy chậm vào/ra ở đoạn có câu nhấn (từ khoá, số, câu cảm/hỏi) hoặc đoạn đứng lâu, cách nhau ≥ 7 giây; cú nhấn zoom thưa và mượt.
 
 Mịn da: làm mềm cả khung (không nhận diện riêng khuôn mặt), chỉnh ở Điều chỉnh → Mịn da.
 
@@ -67,6 +71,7 @@ css/app.css
 js/lib.js     phong cách mặc định, kiểu chữ, bộ lọc, hiệu ứng, âm thanh tự sinh, dò giọng nói
 js/engine.js  dự án, media, dựng khung hình, trộn âm, phát, xuất
 js/auto.js    tự động edit, cắt ấp úng/câu lặp, phụ đề (Whisper / kịch bản), học nhịp video mẫu
+js/broll.js   cảnh trám: đặt đúng chỗ, tạo ảnh OpenAI, tạo video Veo
 js/voice.js   nhân bản giọng chị (ElevenLabs), đọc kịch bản, phụ đề theo giọng AI
 js/pro.js     kiểu dựng theo loại video, cân sáng/màu, cân âm lượng, kiểm tra & chấm điểm
 js/ui.js      giao diện, timeline, bảng thuộc tính

@@ -273,7 +273,7 @@
 
   /* ===== thanh bên trái (các mục) ===== */
   const TABS = [
-    ['auto', '✨', 'Tự động'], ['media', '📁', 'Phương tiện'], ['audio', '🎵', 'Âm thanh'], ['text', 'T', 'Văn bản'], ['sticker', '😀', 'Nhãn dán'],
+    ['auto', '✨', 'Tự động'], ['voice', '🎙', 'Giọng AI'], ['media', '📁', 'Phương tiện'], ['audio', '🎵', 'Âm thanh'], ['text', 'T', 'Văn bản'], ['sticker', '😀', 'Nhãn dán'],
     ['effect', '✦', 'Hiệu ứng'], ['trans', '⇄', 'Chuyển cảnh'], ['caption', 'CC', 'Phụ đề'], ['filter', '◐', 'Bộ lọc'], ['adjust', '☀', 'Điều chỉnh'],
     ['style', '🎨', 'Phong cách'], ['settings', '⚙', 'Cài đặt'],
   ];
@@ -347,6 +347,64 @@
     mc.append(h('h3', {}, 'Báo cáo kiểm tra'), box, h('div', { class: 'btns' }, h('button', { class: 'btn primary', onclick: () => (mm.hidden = true) }, 'Đóng'))); mm.hidden = false;
   });
   function confirmLite(msg) { return window.confirm(msg); }
+
+  /* --- Giọng AI của chị --- */
+  const vs = { samples: [], rec: null, script: '', mute: true, caps: true };
+  PANELS.voice = (b) => {
+    const key = Y.store.get('elKey', '') || localStorage.getItem('sm_key_eleven') || '', vid = Y.store.get('elVoiceId', '') || localStorage.getItem('sm_myvoice') || '', vo = Y.store.get('voiceOpt', { model: 'eleven_turbo_v2_5', speed: 1 });
+    const saveVo = () => Y.store.set('voiceOpt', vo);
+    b.append(h('div', { class: 'note' }, h('b', {}, 'Giọng AI của chính chị. '), 'Dùng khi không thu được tiếng: dán kịch bản, app đọc bằng giọng chị và làm phụ đề khớp từng chữ. Mẫu giọng sạch 1–3 phút thì nghe rất giống, nhưng vẫn không giống 100% giọng thật, nhất là chỗ cười, cảm thán.'));
+    const ki = h('input', { type: 'password', placeholder: 'sk_…', value: key }); ki.onchange = () => { Y.store.set('elKey', ki.value.trim()); renderPanel(); };
+    b.append(sec('Key ElevenLabs', h('div', { class: 'row' }, h('label', {}, 'API key'), ki), h('p', { class: 'hint' }, 'Nhân bản giọng cần gói Starter trở lên của ElevenLabs. Key chỉ lưu trong máy này.')));
+    if (vid) {
+      b.append(sec('1. Giọng của chị', h('p', { class: 'hint' }, '✅ Đã có giọng của chị.'), h('button', { class: 'btn', style: 'width:100%', onclick: () => { Y.store.set('elVoiceId', ''); vs.samples = []; renderPanel(); } }, '🔁 Làm lại giọng (thu mẫu mới)')));
+    } else {
+      const recBtn = h('button', { class: 'btn' + (vs.rec ? ' danger' : ''), onclick: guard(async () => {
+        if (vs.rec) { vs.rec.stop(); return; }
+        const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+        const mr = new MediaRecorder(st), ch = [], t0 = Date.now(); vs.rec = mr;
+        mr.ondataavailable = (e) => e.data.size && ch.push(e.data);
+        mr.onstop = () => { st.getTracks().forEach((t) => t.stop()); vs.rec = null; const bl = new Blob(ch, { type: mr.mimeType || 'audio/webm' }); bl.name = `thu-${vs.samples.length + 1}.${(mr.mimeType || '').includes('mp4') ? 'm4a' : 'webm'}`; bl.sec = (Date.now() - t0) / 1000; vs.samples.push(bl); renderPanel(); };
+        mr.start(); renderPanel();
+      }) }, vs.rec ? '⏹ Dừng thu' : '🎤 Thu mẫu giọng');
+      const up = h('input', { type: 'file', accept: 'audio/*,video/*', multiple: true, hidden: true, onchange: (e) => { for (const f of e.target.files) { f.sec = 0; vs.samples.push(f); } renderPanel(); } });
+      const total = vs.samples.reduce((a, x) => a + (x.sec || 60), 0);
+      b.append(sec('1. Thu mẫu giọng của chị',
+        h('p', { class: 'hint' }, 'Chỗ yên tĩnh, cầm máy cách miệng một gang tay, đọc tự nhiên như lúc quay video. Đọc đoạn dưới 2–3 lần (tổng 1–3 phút), hoặc tải lên video cũ chị nói một mình.'),
+        h('div', { class: 'note', style: 'max-height:140px;overflow:auto;font-size:13px' }, Y.SAMPLE_READ),
+        h('div', { class: 'btns' }, recBtn, h('button', { class: 'btn', onclick: () => up.click() }, '📁 Tải file giọng')), up,
+        vs.samples.length ? h('p', { class: 'hint' }, `Đã có ${vs.samples.length} mẫu` + (total ? ` (~${Math.round(total)} giây)` : '') + '. ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); vs.samples = []; renderPanel(); } }, 'Xoá mẫu')) : null,
+        h('button', { class: 'btn primary', style: 'width:100%;margin-top:6px', disabled: !vs.samples.length || vs.rec, onclick: guard(async () => {
+          const k = Y.store.get('elKey', '') || localStorage.getItem('sm_key_eleven') || ''; if (!k) return toast('Chị dán key ElevenLabs trước nhé.');
+          busy('Đang tạo giọng của chị…'); const id = await Y.cloneVoice(k, vs.samples, 'Giọng Yến Trùm'); busy();
+          Y.store.set('elVoiceId', id); vs.samples = []; renderPanel(); toast('Xong! Đã có giọng của chị. Dán kịch bản ở dưới để đọc thử.', 5000);
+        }) }, '✨ Tạo giọng của chị')));
+    }
+    const ta = h('textarea', { rows: 6, placeholder: 'Dán kịch bản vào đây…', oninput: (e) => (vs.script = e.target.value) }, vs.script);
+    const ck = (k, label) => { const i = h('input', { type: 'checkbox' }); i.checked = !!vs[k]; i.onchange = () => (vs[k] = i.checked); return h('label', { class: 'chk' }, i, label); };
+    const run = (preview) => guard(async () => {
+      const k = Y.store.get('elKey', '') || localStorage.getItem('sm_key_eleven') || '', id = Y.store.get('elVoiceId', '') || localStorage.getItem('sm_myvoice') || ''; if (!k || !id) return toast('Chị cần key và tạo giọng ở bước 1 trước.');
+      let text = (vs.script || '').trim(); if (!text) return toast('Chị dán kịch bản trước nhé.');
+      if (preview) text = (text.match(/[^.!?…]+[.!?…]*/) || [text])[0].slice(0, 200);
+      Y.pause(); busy('Đang đọc…');
+      const r = await Y.speakAs(k, id, text, { model: vo.model, speed: vo.speed }, (m) => busy(m)); busy();
+      if (preview) { const a = new Audio(URL.createObjectURL(Y.bufToWav(r.buf))); a.play(); return; }
+      Y.snap();
+      Y.P.clips = Y.P.clips.filter((c) => !(c.type === 'audio' && Y.media[c.mediaId] && Y.media[c.mediaId].gen === 'aivoice'));
+      const m = Y.addGeneratedAudio(r.buf, 'Giọng AI của chị', 'aivoice'), tr = Y.addTrack('audio');
+      Y.P.clips.push(Y.makeClip('audio', { trackId: tr.id, mediaId: m.id, start: 0, dur: r.buf.duration, vol: 1, enhance: false }));
+      if (vs.mute) Y.trackClips('main').forEach((c) => { if (c.type === 'video') c.vol = 0; });
+      if (vs.caps && r.words.length) Y.buildCaptions(r.words);
+      Y.sortTracks(); Y.changed(); renderAll();
+      toast(`Xong! Giọng đọc dài ${fmt(r.buf.duration)}` + (vs.caps ? `, ${r.words.length} chữ phụ đề` : '') + '. Thêm hình, cảnh trám lên track chính cho đủ độ dài.', 6000);
+    });
+    b.append(sec('2. Đọc kịch bản bằng giọng chị', ta,
+      select_('Chất giọng', Y.VOICE_MODELS, () => vo.model, (v) => { vo.model = v; saveVo(); }),
+      slider('Tốc độ đọc', 0.8, 1.2, 0.05, () => vo.speed, (v) => { vo.speed = v; saveVo(); }, 'x'),
+      ck('mute', 'Tắt tiếng gốc của video chính'), ck('caps', 'Làm phụ đề khớp theo giọng AI'),
+      h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: run(true) }, '▶ Nghe thử câu đầu'), h('button', { class: 'btn primary', onclick: run(false) }, '🎙 Đọc cả bài')),
+      h('p', { class: 'hint' }, 'Giá: gói Starter ElevenLabs ~5 USD/tháng đọc được khoảng 30 phút giọng (Flash rẻ bằng nửa). Phụ đề khớp từng chữ chính xác nhất với Turbo/Flash.')));
+  };
 
   /* --- Phương tiện --- */
   let pickMode = 'lib', pickAfter = false;
@@ -623,6 +681,7 @@
       h('div', { class: 'row' }, h('label', {}, 'Độ phân giải'), (() => { const s = h('select', {}, h('option', { value: 720 }, '720p (nhanh, nhẹ)'), h('option', { value: 1080 }, '1080p (nét)')); s.value = opt.res; s.onchange = () => (opt.res = +s.value); return s; })()),
       h('div', { class: 'row' }, h('label', {}, 'Khung/giây'), (() => { const s = h('select', {}, h('option', { value: 30 }, '30'), h('option', { value: 60 }, '60')); s.value = opt.fps; s.onchange = () => (opt.fps = +s.value); return s; })()),
       h('p', { class: 'hint' }, `Định dạng: ${mime.includes('mp4') ? 'MP4' : 'WebM'} · dài ${fmt(Y.duration())}. App phát lại video để ghi, nên mất đúng bằng độ dài video. Để màn hình sáng và ở yên trang này tới khi xong.`),
+      h('button', { class: 'btn', style: 'width:100%;margin-bottom:8px', onclick: () => { const sc = 1080 / Math.min(Y.P.w, Y.P.h), W = Math.round(Y.P.w * sc), H = Math.round(Y.P.h * sc), cv = h('canvas', { width: W, height: H }); Y.renderFrame(cv.getContext('2d'), Y.time, W, H, { export: true }); cv.toBlob((bl) => bl && download(bl, (Y.P.name || 'video') + '-anh-bia.jpg'), 'image/jpeg', 0.92); } }, '🖼 Tải ảnh bìa (khung đang dừng)'),
       h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => (m.hidden = true) }, 'Huỷ'), h('button', { class: 'btn primary', onclick: guard(async () => {
         Y.store.set('exportOpt', opt); c.innerHTML = ''; const bar = h('i'); const pct = h('p', { class: 'hint' }, '0%');
         c.append(h('h3', {}, 'Đang xuất…'), h('div', { class: 'prog' }, bar), pct, h('p', { class: 'hint warn' }, 'Đừng chuyển tab hay khoá màn hình.'), h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => Y._cancelExport && Y._cancelExport() }, 'Dừng')));

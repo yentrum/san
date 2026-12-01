@@ -319,13 +319,13 @@
   }
   // ---- giọng AI theo từng cảnh
   const ttsCache = new Map();
-  const getKey = (p) => localStorage.getItem('sm_key_' + p) || '';
+  const getKey = (p) => localStorage.getItem('sm_key_' + p) || (p === 'eleven' ? (() => { try { return JSON.parse(localStorage.getItem('ytedit:elKey') || '""'); } catch (e) { return ''; } })() : '');
   async function ttsFetch(text) {
     const v = S.p.voice, ck = [v.provider, v.provider === 'eleven' ? v.elVoice : v.oaVoice, text].join('|');
     if (ttsCache.has(ck)) return ttsCache.get(ck);
     let r;
     if (v.provider === 'openai') r = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + getKey('openai') }, body: JSON.stringify({ model: v.oaModel || 'gpt-4o-mini-tts', voice: v.oaVoice, input: text, response_format: 'mp3' }) });
-    else r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(v.elVoice) + '?output_format=mp3_44100_128', { method: 'POST', headers: { 'content-type': 'application/json', 'xi-api-key': getKey('eleven') }, body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' }) });
+    else r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(v.elVoice) + '?output_format=mp3_44100_128', { method: 'POST', headers: { 'content-type': 'application/json', 'xi-api-key': getKey('eleven') }, body: JSON.stringify({ text, model_id: 'eleven_turbo_v2_5', language_code: 'vi', voice_settings: { stability: 0.45, similarity_boost: 0.9, style: 0.25, use_speaker_boost: true } }) });
     if (!r.ok) throw new Error(`${v.provider === 'openai' ? 'OpenAI' : 'ElevenLabs'} trả lỗi ${r.status}: ${(await r.text()).slice(0, 120)}`);
     const buf = await AU.ctx.decodeAudioData(await r.arrayBuffer());
     ttsCache.set(ck, buf); return buf;
@@ -356,7 +356,20 @@
     const box = $('#vprov'); if (!box) return; box.innerHTML = ''; const v = S.p.voice;
     const keyIn = (name) => { const i = h('input', { type: 'password', placeholder: 'Dán API key…', autocomplete: 'off' }); i.value = getKey(name); i.oninput = () => { try { localStorage.setItem('sm_key_' + name, i.value.trim()); } catch (e) {} }; return F('API key (chỉ lưu trong trình duyệt này)', i); };
     if (v.provider === 'openai') box.append(keyIn('openai'), F('Giọng', h('select', { onchange: (e) => { v.oaVoice = e.target.value; save(); } }, ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer'].map((x) => h('option', { value: x, selected: x === v.oaVoice }, x)))));
-    else if (v.provider === 'eleven') box.append(keyIn('eleven'), F('Voice ID (ElevenLabs)', h('input', { type: 'text', value: v.elVoice, oninput: (e) => { v.elVoice = e.target.value.trim(); save(); } })));
+    else if (v.provider === 'eleven') {
+      const idIn = h('input', { type: 'text', value: v.elVoice, oninput: (e) => { v.elVoice = e.target.value.trim(); save(); } });
+      const cf = h('input', { type: 'file', accept: 'audio/*,video/*', multiple: true, hidden: true, onchange: async (e) => {
+        const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; if (!getKey('eleven')) { toast('Dán API key ElevenLabs trước'); return; }
+        try { toast('Đang tạo giọng của chị…'); const fd = new FormData(); fd.append('name', 'Giọng Yến Trùm'); fd.append('remove_background_noise', 'true'); files.forEach((f) => fd.append('files', f, f.name));
+          const r = await fetch('https://api.elevenlabs.io/v1/voices/add', { method: 'POST', headers: { 'xi-api-key': getKey('eleven') }, body: fd });
+          if (!r.ok) throw new Error(r.status === 401 ? 'key sai' : (await r.text()).slice(0, 140));
+          v.elVoice = (await r.json()).voice_id; idIn.value = v.elVoice; save(); try { localStorage.setItem('sm_myvoice', v.elVoice); } catch (e2) {} toast('Xong! Đã có giọng của chị, bấm "Tạo giọng đọc cho cả video".');
+        } catch (err) { toast('Không tạo được giọng: ' + err.message); } } });
+      const mine = localStorage.getItem('sm_myvoice') || (() => { try { return JSON.parse(localStorage.getItem('ytedit:elVoiceId') || '""'); } catch (e) { return ''; } })();
+      box.append(keyIn('eleven'), F('Voice ID (ElevenLabs)', idIn),
+        h('div', { class: 'row' }, h('button', { onclick: () => cf.click() }, '🎙 Tạo giọng của chị từ file mẫu'), mine && mine !== v.elVoice ? h('button', { onclick: () => { v.elVoice = mine; idIn.value = mine; save(); } }, 'Dùng giọng của chị') : null), cf,
+        h('div', { class: 'muted small' }, 'Tải 1–3 phút giọng chị nói rõ, ít tạp âm (file ghi âm hoặc video cũ). Cần gói Starter ElevenLabs trở lên. Giọng sẽ rất giống nhưng không giống tuyệt đối.'));
+    }
     else {
       const sel = h('select', { onchange: (e) => { v.browserVoice = e.target.value; save(); } });
       const fill = () => { const vs = (speechSynthesis.getVoices() || []).filter((x) => /^(vi|en)/i.test(x.lang)); sel.innerHTML = ''; if (!vs.length) sel.append(h('option', { value: '' }, 'Tự động (không thấy giọng cài sẵn)')); vs.forEach((x) => sel.append(h('option', { value: x.name, selected: x.name === v.browserVoice }, `${x.name} (${x.lang})`))); };

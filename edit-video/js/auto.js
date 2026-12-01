@@ -80,7 +80,7 @@
     onMsg && onMsg('Đang gửi âm thanh cho Whisper…');
     const wav = await Y.toWav16k(buf);
     if (wav.size > 24.5e6) throw new Error('Video dài quá 12 phút, Whisper chưa nhận được. Chị cắt ngắn bớt nhé.');
-    const fd = new FormData(); fd.append('file', wav, 'audio.wav'); fd.append('model', 'whisper-1'); fd.append('language', 'vi'); fd.append('response_format', 'verbose_json'); fd.append('prompt', 'Ờ, ừm, à… thì là, kiểu như là… Dạ, em chào cả nhà.'); fd.append('timestamp_granularities[]', 'word');
+    const fd = new FormData(); fd.append('file', wav, 'audio.wav'); fd.append('model', 'whisper-1'); fd.append('language', 'vi'); fd.append('response_format', 'verbose_json'); fd.append('prompt', ('Ờ, ừm, à… thì là, kiểu như là… Dạ, em chào cả nhà. Yến Trùm, seller, affiliate, TikTok Shop, Shopee, livestream, ' + (Y.style.keywords || []).join(', ')).slice(0, 800)); fd.append('timestamp_granularities[]', 'word');
     const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
     if (!r.ok) { let msg = r.status + ''; try { msg = (await r.json()).error.message; } catch (e) {} throw new Error('Whisper báo lỗi: ' + msg); }
     const j = await r.json();

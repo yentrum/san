@@ -34,6 +34,11 @@ Chưa làm được trên trình duyệt: trang điểm, mịn da riêng vùng m
 
 Xong vẫn chỉnh từng chỗ trên timeline, bấm ↶ để quay lại.
 
+## 🎙 Giọng AI của chính chị
+Dùng khi không thu được tiếng: mục **Giọng AI** → dán key ElevenLabs (gói Starter trở lên) → thu 1–3 phút giọng ngay trong app hoặc tải file → "Tạo giọng của chị" → dán kịch bản → "Đọc cả bài". App đặt giọng lên timeline, tắt tiếng gốc (tuỳ chọn) và làm phụ đề khớp từng chữ. Giọng rất giống nếu mẫu sạch, nhưng không giống tuyệt đối. Que Studio dùng chung key và giọng này.
+
+Ngoài ra: tải ảnh bìa (khung đang dừng) trong hộp Xuất video; Whisper được nhắc sẵn tên riêng (Yến Trùm, TikTok Shop, Shopee…) và từ khoá để nghe đúng hơn.
+
 ## Tính năng chỉnh tay
 - Nhập video, ảnh, nhạc; lớp phủ (picture-in-picture); nền mờ khi video không phủ kín
 - Tách, xoá, nhân đôi, kéo đổi chỗ, kéo mép để cắt, nam châm dồn sát track chính, hoàn tác/làm lại
@@ -62,6 +67,7 @@ css/app.css
 js/lib.js     phong cách mặc định, kiểu chữ, bộ lọc, hiệu ứng, âm thanh tự sinh, dò giọng nói
 js/engine.js  dự án, media, dựng khung hình, trộn âm, phát, xuất
 js/auto.js    tự động edit, cắt ấp úng/câu lặp, phụ đề (Whisper / kịch bản), học nhịp video mẫu
+js/voice.js   nhân bản giọng chị (ElevenLabs), đọc kịch bản, phụ đề theo giọng AI
 js/pro.js     kiểu dựng theo loại video, cân sáng/màu, cân âm lượng, kiểm tra & chấm điểm
 js/ui.js      giao diện, timeline, bảng thuộc tính
 ```

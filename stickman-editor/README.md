@@ -33,6 +33,7 @@ Câu thoại bình thường, mỗi câu là một cảnh.
 ```
 
 ## Giọng đọc (tạo ngay trong app)
+- **Giọng của chị (ElevenLabs)**: chọn ElevenLabs → "Tạo giọng của chị từ file mẫu" (1–3 phút giọng sạch). Dùng chung với Yến Trùm Edit.
 - **OpenAI TTS / ElevenLabs**: dán API key, bấm “Tạo giọng đọc cho cả video”. Mỗi cảnh được đọc riêng nên độ dài cảnh khớp giọng chính xác; chữ không đổi thì không đọc lại.
 - **Giọng trình duyệt (miễn phí)**: nghe thử ngay; khi xuất, trình duyệt hỏi chia sẻ “Tab này” kèm âm thanh để thu giọng.
 - **Thu âm bằng micro** hoặc **tải file**: tự cắt khoảng lặng thừa và tiếng "ờ, ừm" ngắn, rồi dò khoảng lặng để chia cảnh khớp từng câu.

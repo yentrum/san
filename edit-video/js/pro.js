@@ -21,6 +21,7 @@
   Y.withType = async function (type, fn) {
     const T = Y.VIDEO_TYPES[type]; if (!T) return fn();
     const keep = Y.style; Y.style = Y.merge(Y.deep(keep), T.style);
+    if (keep.caption && keep.caption.userY) Y.style.caption.y = keep.caption.y; // chị đã chọn chỗ đặt chữ thì giữ nguyên
     try { return await fn(); } finally { Y.style = keep; }
   };
 

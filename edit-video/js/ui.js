@@ -248,9 +248,12 @@
     if (!vdrag) return; const dx = (e.clientX - vdrag.x0) / vdrag.w, dy = (e.clientY - vdrag.y0) / vdrag.h;
     if (!vdrag.moved) { if (Math.abs(dx) + Math.abs(dy) < 0.01) return; vdrag.moved = true; Y.snap(); }
     let nx = vdrag.tf.x + dx, ny = vdrag.tf.y + dy; if (Math.abs(nx - 0.5) < 0.015) nx = 0.5; if (Math.abs(ny - 0.5) < 0.015) ny = 0.5;
-    vdrag.c.tf.x = nx; vdrag.c.tf.y = ny; Y.requestDraw();
+    vdrag.c.tf.x = nx; vdrag.c.tf.y = ny;
+    // kéo 1 dòng phụ đề là cả phụ đề đi theo, không phải chỉnh từng dòng
+    if (vdrag.c.type === 'caption') { ny = clamp(ny, 0.08, 0.92); Y.P.clips.forEach((x) => { if (x.type === 'caption') { x.tf.y = ny; x.tf.x = nx; } }); Y.style.caption.y = ny; Y.style.caption.userY = true; vdrag.capMoved = true; }
+    Y.requestDraw();
   });
-  view.addEventListener('pointerup', () => { if (vdrag && vdrag.moved) { Y.changed(); renderProps(); } vdrag = null; });
+  view.addEventListener('pointerup', () => { if (vdrag && vdrag.moved) { if (vdrag.capMoved) { saveStyle(); toast('Đã dời cả phụ đề. Video sau cũng để chữ ở chỗ này.'); } Y.changed(); renderProps(); } vdrag = null; });
   view.addEventListener('wheel', (e) => { const c = Y.sel && Y.clip(Y.sel); if (!c || !c.tf) return; e.preventDefault(); edit(() => (c.tf.s = clamp(c.tf.s * (e.deltaY < 0 ? 1.05 : 0.95), 0.1, 6))); }, { passive: false });
 
   /* ===== điều khiển dùng chung ===== */
@@ -299,6 +302,14 @@
   const autoOpt = Object.assign({ cut: true, zoom: true, captions: 'whisper', capOn: true, useScript: false, hook: true, music: true, sfx: true, filter: true, clean: true, smooth: true, broll: true, type: 'mau1', voice: true, script: '', hookText: '' }, Y.store.get('autoOpt', {}));
   delete autoOpt.cta; delete autoOpt.logo; if (autoOpt.capOn === undefined) { autoOpt.capOn = autoOpt.captions !== 'none'; autoOpt.useScript = false; }
   const saveAuto = () => Y.store.set('autoOpt', Object.assign({}, autoOpt, { script: '' }));
+  // dời cả phụ đề lên/xuống 1 chạm
+  function capPosBtns() {
+    const C = Y.style.caption, set = (y) => { commitNow(() => { C.y = y; C.userY = true; Y.P.clips.forEach((x) => { if (x.type === 'caption') x.tf.y = y; }); }); saveStyle(); renderPanel(); toast('Đã dời cả phụ đề.'); };
+    const on = (a, b) => (C.y >= a && C.y < b ? ' primary' : '');
+    return h('div', {}, h('p', { class: 'hint', style: 'margin:8px 0 4px' }, 'Vị trí chữ (cả video):'),
+      h('div', { class: 'btns' }, h('button', { class: 'btn sm' + on(0.76, 1), onclick: () => set(0.8) }, '⬇ Thấp'), h('button', { class: 'btn sm' + on(0.6, 0.76), onclick: () => set(0.68) }, 'Giữa dưới'), h('button', { class: 'btn sm' + on(0, 0.6), onclick: () => set(0.5) }, 'Giữa')),
+      h('p', { class: 'hint', style: 'margin:4px 0 0' }, 'Hoặc kéo 1 dòng chữ trên màn hình, cả phụ đề sẽ đi theo.'));
+  }
   // nút bật/tắt phụ đề tiếng Việt: tắt thì không hiện (cả khi xem và khi xuất), bật lại là hiện ngay
   function subsToggle() {
     const on = Y.P.subs !== false && autoOpt.capOn;
@@ -316,7 +327,7 @@
     b.append(h('div', { class: 'note' }, h('b', {}, 'Tự động edit kiểu Yến Trùm. '), 'Chọn video gốc, tick những việc muốn làm, bấm một nút. Xong vẫn sửa từng chỗ được trên timeline.'));
     if (!hasVid) b.append(h('button', { class: 'btn primary big', onclick: () => pickFiles('main') }, '📁 Chọn video gốc'), h('p', { class: 'hint' }, 'Quay dọc 9:16 là đẹp nhất. Có thể tick thêm ảnh/video cảnh trám cùng lúc: video dài nhất làm video chính, còn lại app tự làm cảnh trám.'));
     else b.append(h('p', { class: 'hint' }, '✅ Đã có video gốc trên timeline. Mặt đã được làm đẹp sẵn (chỉnh ở mục 💄 Làm đẹp).'));
-    b.append(sec('Phụ đề', subsToggle()));
+    b.append(sec('Phụ đề', subsToggle(), capPosBtns()));
     const ck = (k, label) => { const i = h('input', { type: 'checkbox' }); i.checked = !!autoOpt[k]; i.onchange = () => { autoOpt[k] = i.checked; saveAuto(); renderPanel(); }; return h('label', { class: 'chk' }, i, label); };
     const T = Y.VIDEO_TYPES[autoOpt.type] || Y.VIDEO_TYPES.talk;
     b.append(sec('Loại video', select_('Kiểu dựng', Y.VIDEO_TYPES, () => autoOpt.type, (v) => { autoOpt.type = v; saveAuto(); renderPanel(); }), h('p', { class: 'hint' }, T.why)));
@@ -559,7 +570,7 @@
   const capOpt = { mode: 'whisper', script: '' };
   PANELS.caption = (b) => {
     const caps = Y.P.clips.filter((c) => c.type === 'caption');
-    b.append(sec('', subsToggle()));
+    b.append(sec('', subsToggle(), capPosBtns()));
     b.append(sec('Tạo phụ đề tự động', segBtns({ whisper: 'Nghe giọng (tự động)', script: 'Có kịch bản sẵn' }, () => capOpt.mode, (v) => { capOpt.mode = v; renderPanel(); })));
     if (capOpt.mode === 'script') b.append(h('textarea', { rows: 5, placeholder: 'Dán lời nói vào đây', oninput: (e) => (capOpt.script = e.target.value) }, capOpt.script));
     else b.append(h('p', { class: 'hint' }, Y.store.get('openaiKey', '') ? '✅ Nghe bằng Whisper (OpenAI), chính xác từng chữ.' : 'Miễn phí, nghe ngay trên máy (không cần key). Có OpenAI key thì chính xác hơn:'), Y.store.get('openaiKey', '') ? '' : keyInput());
@@ -570,7 +581,7 @@
       select_('Kiểu', Y.TEXT_PRESETS, () => C.preset, (v) => { C.preset = v; saveStyle(); applyAll(); }),
       select_('Font', Object.fromEntries(Y.FONTS.map((f) => [f, f])), () => C.font, (v) => { C.font = v; saveStyle(); applyAll(); }),
       slider('Cỡ chữ', 30, 140, 1, () => C.size, (v) => { C.size = v; saveStyle(); applyAll(); }),
-      slider('Vị trí dọc', 0.1, 0.92, 0.01, () => C.y, (v) => { C.y = v; saveStyle(); applyAll(); }),
+      slider('Vị trí dọc', 0.1, 0.92, 0.01, () => C.y, (v) => { C.y = v; C.userY = true; saveStyle(); applyAll(); }),
       select_('Hoạt ảnh', Y.ANIMS_IN, () => C.anim, (v) => { C.anim = v; saveStyle(); applyAll(); }),
       check('Tô màu từ đang nói (karaoke)', () => C.karaoke, (v) => { C.karaoke = v; saveStyle(); applyAll(); }),
       check('VIẾT HOA', () => C.upper, (v) => { C.upper = v; saveStyle(); applyAll(); }),

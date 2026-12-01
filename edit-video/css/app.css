@@ -18,7 +18,7 @@ button{cursor:pointer}
 .top{grid-area:top;display:flex;align-items:center;gap:12px;padding:0 12px;padding-top:env(safe-area-inset-top);background:var(--surface);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .brand img{width:28px;height:28px;border-radius:8px}
-.brand b{font-weight:800;font-size:16px}.brand span{color:var(--brand-2)}
+.brand b{font-weight:900;font-size:16px;letter-spacing:.02em}.brand span{color:var(--brand-2);font-size:12px;font-weight:800;letter-spacing:.06em;margin-left:4px}
 .pname{background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 8px;min-width:0;width:200px;font-weight:600}
 .pname:hover,.pname:focus{border-color:var(--line);outline:none;background:var(--surface-2)}
 .top-mid{display:flex;align-items:center;gap:6px;margin-left:auto}

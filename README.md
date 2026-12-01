@@ -34,6 +34,6 @@ Font Be Vietnam Pro tải từ Google Fonts, cần có mạng để hiện đún
 
 Thư mục `stickman-editor/` chứa công cụ dựng video người que tự động chạy trên trình duyệt. Xem hướng dẫn trong `stickman-editor/README.md`.
 
-## Yến Trùm Edit (phần mềm edit video)
+## YT STUDIO – MASTER EDITOR PRO (phần mềm edit video)
 
 Thư mục `edit-video/` chứa trình edit video kiểu timeline chạy trên trình duyệt, có nút "Tự động edit kiểu Yến Trùm". Xem `edit-video/README.md`.

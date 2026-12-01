@@ -1,4 +1,4 @@
-/* Yến Trùm Edit — giao diện kiểu trình dựng timeline */
+/* YT Studio – giao diện kiểu trình dựng timeline */
 (function () {
   const Y = window.Y;
   const { clamp, fmt, uid } = Y;
@@ -598,7 +598,7 @@
     b.append(sec('Dự án', h('p', { class: 'hint' }, 'Dự án và video tự lưu trong trình duyệt này. Mở lại trang là còn.'), h('div', { class: 'btns' },
       h('button', { class: 'btn', onclick: () => download(new Blob([JSON.stringify(Y.P, null, 2)], { type: 'application/json' }), (Y.P.name || 'du-an') + '.ytedit.json') }, '⬇ Lưu file dự án'),
       h('button', { class: 'btn danger', onclick: guard(async () => { if (!confirm('Xoá dự án và mọi video đã nạp?')) return; await Y.clearAll(); sizeView(); renderAll(); toast('Đã làm mới.'); }) }, 'Dự án mới'))));
-    if (!standalone()) b.append(sec('Cài như ứng dụng', h('p', { class: 'hint', html: ios ? `Trên iPhone: mở bằng Safari → bấm Chia sẻ ${shareIcon} → <b>Thêm vào MH chính</b> → Thêm. Biểu tượng Yến Trùm Edit sẽ nằm trên màn hình chính.` : 'Chrome/Edge: bấm nút cài đặt trên thanh địa chỉ, hoặc menu ⋮ → Cài đặt ứng dụng.' }), h('button', { class: 'btn', style: 'width:100%', onclick: () => showInstall(true) }, '📲 Hướng dẫn cài')));
+    if (!standalone()) b.append(sec('Cài như ứng dụng', h('p', { class: 'hint', html: ios ? `Trên iPhone: mở bằng Safari → bấm Chia sẻ ${shareIcon} → <b>Thêm vào MH chính</b> → Thêm. Biểu tượng YT Studio sẽ nằm trên màn hình chính.` : 'Chrome/Edge: bấm nút cài đặt trên thanh địa chỉ, hoặc menu ⋮ → Cài đặt ứng dụng.' }), h('button', { class: 'btn', style: 'width:100%', onclick: () => showInstall(true) }, '📲 Hướng dẫn cài')));
     b.append(sec('Phím tắt (máy tính)', h('p', { class: 'hint', html: '<kbd>Space</kbd> phát/dừng · <kbd>Ctrl+B</kbd> tách · <kbd>Delete</kbd> xoá · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> hoàn tác/làm lại · <kbd>←</kbd><kbd>→</kbd> lùi/tiến 1 khung · Lăn chuột trên hình để phóng to clip đang chọn' })));
   };
   function applyTheme() { const t = Y.store.get('theme', 'auto'); if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
@@ -737,7 +737,7 @@
     if (!force && Y.store.get('installHidden', 0) > Date.now()) return;
     const box = h('div', { class: 'install', role: 'dialog' }, h('img', { src: 'icons/icon-192.png', alt: '' }));
     const body = h('div', {});
-    if (deferred) body.append(h('b', {}, 'Cài Yến Trùm Edit lên máy'), 'Mở nhanh như ứng dụng, toàn màn hình.', h('br'), h('button', { class: 'btn primary sm', style: 'margin-top:6px', onclick: async () => { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; box.remove(); } }, 'Cài đặt'));
+    if (deferred) body.append(h('b', {}, 'Cài YT Studio lên máy'), 'Mở nhanh như ứng dụng, toàn màn hình.', h('br'), h('button', { class: 'btn primary sm', style: 'margin-top:6px', onclick: async () => { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; box.remove(); } }, 'Cài đặt'));
     else if (ios) body.append(h('b', {}, 'Cài lên iPhone như ứng dụng'), h('span', { html: `Mở trang bằng <b style="display:inline">Safari</b>, bấm nút Chia sẻ ${shareIcon} ở thanh dưới, chọn <b style="display:inline">"Thêm vào MH chính"</b> rồi bấm <b style="display:inline">Thêm</b>.` }));
     else return;
     box.append(body, h('button', { class: 'x', title: 'Ẩn', onclick: () => { Y.store.set('installHidden', Date.now() + 3 * 864e5); box.remove(); } }, '✕'));

@@ -1,4 +1,4 @@
-/* Yến Trùm Edit — trợ lý tự động: cắt lặng, ấp úng, câu lặp, phụ đề, zoom vào/ra, chuyển cảnh mượt, SFX, nhạc, hook */
+/* YT Studio – trợ lý tự động: cắt lặng, ấp úng, câu lặp, phụ đề, zoom vào/ra, chuyển cảnh mượt, SFX, nhạc, hook */
 (function () {
   const Y = window.Y;
   const { clamp, uid } = Y;

@@ -1,4 +1,4 @@
-/* Yến Trùm Edit — lõi: dự án, media, dựng khung hình, trộn âm, phát, xuất */
+/* YT Studio – lõi: dự án, media, dựng khung hình, trộn âm, phát, xuất */
 (function () {
   const Y = window.Y;
   const { clamp, lerp, ease, uid, deep } = Y;

@@ -169,3 +169,9 @@ kbd{background:var(--surface-2);border:1px solid var(--line);border-radius:4px;p
 .qa-score b{font-size:28px}.qa-score.good b{color:#2fb35a}.qa-score.ok b{color:#EBB833}.qa-score.bad b{color:#e5383b}
 .qa-g{display:flex;justify-content:space-between;margin:10px 0 4px;font-size:13px}
 .qa-i{font-size:13px;padding:3px 0;line-height:1.35}.qa-i small{display:block;opacity:.65;margin-left:22px}
+/* nút gạt bật/tắt (phụ đề tiếng Việt) */
+.chk.switch{flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:15px}
+.chk.switch input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:14px;background:#555;position:relative;transition:background .2s;flex:none;margin:0}
+.chk.switch input::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.chk.switch input:checked{background:#34c759}
+.chk.switch input:checked::after{transform:translateX(18px)}

@@ -517,6 +517,7 @@
     b.append(sec('Dự án', h('p', { class: 'hint' }, 'Dự án và video tự lưu trong trình duyệt này. Mở lại trang là còn.'), h('div', { class: 'btns' },
       h('button', { class: 'btn', onclick: () => download(new Blob([JSON.stringify(Y.P, null, 2)], { type: 'application/json' }), (Y.P.name || 'du-an') + '.ytedit.json') }, '⬇ Lưu file dự án'),
       h('button', { class: 'btn danger', onclick: guard(async () => { if (!confirm('Xoá dự án và mọi video đã nạp?')) return; await Y.clearAll(); sizeView(); renderAll(); toast('Đã làm mới.'); }) }, 'Dự án mới'))));
+    if (!standalone()) b.append(sec('Cài như ứng dụng', h('p', { class: 'hint', html: ios ? `Trên iPhone: mở bằng Safari → bấm Chia sẻ ${shareIcon} → <b>Thêm vào MH chính</b> → Thêm. Biểu tượng Yến Trùm Edit sẽ nằm trên màn hình chính.` : 'Chrome/Edge: bấm nút cài đặt trên thanh địa chỉ, hoặc menu ⋮ → Cài đặt ứng dụng.' }), h('button', { class: 'btn', style: 'width:100%', onclick: () => showInstall(true) }, '📲 Hướng dẫn cài')));
     b.append(sec('Phím tắt (máy tính)', h('p', { class: 'hint', html: '<kbd>Space</kbd> phát/dừng · <kbd>Ctrl+B</kbd> tách · <kbd>Delete</kbd> xoá · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> hoàn tác/làm lại · <kbd>←</kbd><kbd>→</kbd> lùi/tiến 1 khung · Lăn chuột trên hình để phóng to clip đang chọn' })));
   };
   function applyTheme() { const t = Y.store.get('theme', 'auto'); if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
@@ -642,5 +643,25 @@
     if (document.fonts) document.fonts.ready.then(() => Y.requestDraw());
     Y.scheduleMix();
   })();
+  /* ===== cài như ứng dụng ===== */
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; showInstall(); });
+  const shareIcon = '<svg class="shr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
+  function showInstall(force) {
+    if (standalone() || document.querySelector('.install')) return;
+    if (!force && Y.store.get('installHidden', 0) > Date.now()) return;
+    const box = h('div', { class: 'install', role: 'dialog' }, h('img', { src: 'icons/icon-192.png', alt: '' }));
+    const body = h('div', {});
+    if (deferred) body.append(h('b', {}, 'Cài Yến Trùm Edit lên máy'), 'Mở nhanh như ứng dụng, toàn màn hình.', h('br'), h('button', { class: 'btn primary sm', style: 'margin-top:6px', onclick: async () => { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; box.remove(); } }, 'Cài đặt'));
+    else if (ios) body.append(h('b', {}, 'Cài lên iPhone như ứng dụng'), h('span', { html: `Mở trang bằng <b style="display:inline">Safari</b>, bấm nút Chia sẻ ${shareIcon} ở thanh dưới, chọn <b style="display:inline">"Thêm vào MH chính"</b> rồi bấm <b style="display:inline">Thêm</b>.` }));
+    else return;
+    box.append(body, h('button', { class: 'x', title: 'Ẩn', onclick: () => { Y.store.set('installHidden', Date.now() + 3 * 864e5); box.remove(); } }, '✕'));
+    document.body.append(box);
+  }
+  Y.showInstall = showInstall;
+  setTimeout(() => showInstall(), 2500);
   Y.ui = { renderAll, toast, select };
 })();

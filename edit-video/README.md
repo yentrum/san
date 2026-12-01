@@ -4,6 +4,11 @@ Chạy **hoàn toàn trên trình duyệt** (máy tính và điện thoại), kh
 
 Mở `edit-video/index.html` (hoặc link GitHub Pages `/edit-video/`) bằng Chrome hoặc Safari bản mới.
 
+## Cài như ứng dụng
+- **iPhone/iPad**: mở link bằng Safari → nút Chia sẻ → **Thêm vào MH chính** → Thêm. Biểu tượng "YT Edit" nằm trên màn hình chính, mở toàn màn hình.
+- **Android/máy tính (Chrome, Edge)**: bấm "Cài đặt" khi app hỏi, hoặc menu ⋮ → Cài đặt ứng dụng.
+- Có service worker nên lần sau mở nhanh, mạng yếu vẫn vào được app (phụ đề Whisper vẫn cần mạng).
+
 ## Bố cục (giống trình dựng timeline quen thuộc)
 - **Thanh trái**: Tự động · Phương tiện · Âm thanh · Văn bản · Nhãn dán · Hiệu ứng · Chuyển cảnh · Phụ đề · Bộ lọc · Điều chỉnh · Phong cách · Cài đặt
 - **Giữa**: màn hình xem, chạm vào chữ/ảnh để chọn, kéo để đổi chỗ

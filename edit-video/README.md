@@ -21,7 +21,7 @@ Mở `edit-video/index.html` (hoặc link GitHub Pages `/edit-video/`) bằng Ch
 1. Cắt khoảng lặng; cắt ấp úng "ờ, ừm"; cắt chữ nói lắp và câu nói hỏng rồi nói lại (chính xác khi có OpenAI key để Whisper nghe từng chữ, không có key thì chỉ cắt được "ờ, ừm" ngắn đứng riêng)
 2. Chuyển cảnh mượt ở mỗi chỗ cắt (hoà + zoom nhẹ), zoom vào / zoom ra xen kẽ từng cảnh + zoom nhấn từ khoá
 3. Làm rõ giọng, cân âm lượng giữa các đoạn; tự cân sáng & cân bằng trắng nhẹ tay để giữ màu da
-4. Phụ đề chạy từng từ, tô màu từ khoá (dán kịch bản miễn phí, hoặc Whisper)
+4. Phụ đề tự động: nói đến đâu hiện chữ đến đó. Mặc định app nghe giọng miễn phí ngay trên máy (Whisper chạy trong trình duyệt, lần đầu tải bộ nghe); có OpenAI key thì dùng Whisper API chính xác hơn. Có kịch bản sẵn thì bật "Có kịch bản sẵn" để chữ đúng 100%.
 5. Chữ hook 3 giây đầu. Không chèn logo, không chèn màn kết.
 6. Nhạc nền tự sinh + hiệu ứng âm thanh (không bản quyền)
 7. **🔍 Kiểm tra chất lượng & chấm điểm**: chấm /100 theo 8 nhóm (hook, cấu trúc, nhịp, hình, tiếng, phụ đề, thương hiệu, truyền tải) bằng những gì app đo được, kèm danh sách việc chị cần tự xem (ý nghĩa nội dung, chính tả, phụ đề che sản phẩm, cảnh rung).
@@ -71,6 +71,7 @@ css/app.css
 js/lib.js     phong cách mặc định, kiểu chữ, bộ lọc, hiệu ứng, âm thanh tự sinh, dò giọng nói
 js/engine.js  dự án, media, dựng khung hình, trộn âm, phát, xuất
 js/auto.js    tự động edit, cắt ấp úng/câu lặp, phụ đề (Whisper / kịch bản), học nhịp video mẫu
+js/asr.js     nghe giọng miễn phí trên máy (transformers.js + Whisper)
 js/broll.js   cảnh trám: đặt đúng chỗ, tạo ảnh OpenAI, tạo video Veo
 js/voice.js   nhân bản giọng chị (ElevenLabs), đọc kịch bản, phụ đề theo giọng AI
 js/pro.js     kiểu dựng theo loại video, cân sáng/màu, cân âm lượng, kiểm tra & chấm điểm

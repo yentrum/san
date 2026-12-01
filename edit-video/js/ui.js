@@ -295,8 +295,8 @@
   }
 
   /* --- Tự động --- */
-  const autoOpt = Object.assign({ cut: true, zoom: true, captions: 'script', hook: true, music: true, sfx: true, filter: true, clean: true, smooth: true, broll: true, type: 'mau1', voice: true, script: '', hookText: '' }, Y.store.get('autoOpt', {}));
-  delete autoOpt.cta; delete autoOpt.logo;
+  const autoOpt = Object.assign({ cut: true, zoom: true, captions: 'whisper', capOn: true, useScript: false, hook: true, music: true, sfx: true, filter: true, clean: true, smooth: true, broll: true, type: 'mau1', voice: true, script: '', hookText: '' }, Y.store.get('autoOpt', {}));
+  delete autoOpt.cta; delete autoOpt.logo; if (autoOpt.capOn === undefined) { autoOpt.capOn = autoOpt.captions !== 'none'; autoOpt.useScript = false; }
   const saveAuto = () => Y.store.set('autoOpt', Object.assign({}, autoOpt, { script: '' }));
   PANELS.auto = (b) => {
     const hasVid = Y.trackClips('main').some((c) => c.type === 'video');
@@ -307,7 +307,7 @@
     const T = Y.VIDEO_TYPES[autoOpt.type] || Y.VIDEO_TYPES.talk;
     b.append(sec('Loại video', select_('Kiểu dựng', Y.VIDEO_TYPES, () => autoOpt.type, (v) => { autoOpt.type = v; saveAuto(); renderPanel(); }), h('p', { class: 'hint' }, T.why)));
     b.append(sec('Làm những việc này',
-      ck('cut', 'Cắt khoảng lặng'), ck('clean', 'Cắt ấp úng (ờ, ừm) và câu nói lặp'), ck('smooth', 'Chuyển cảnh mượt ở mỗi chỗ cắt'), ck('zoom', 'Zoom vào, zoom ra xen kẽ + zoom nhấn từ khoá'), ck('voice', 'Làm rõ giọng, cân âm lượng các đoạn'), ck('filter', 'Cân sáng, màu da, mịn da + đổ màu theo kiểu dựng'),
+      ck('cut', 'Cắt khoảng lặng'), ck('clean', 'Cắt ấp úng (ờ, ừm) và câu nói lặp'), ck('smooth', 'Chuyển cảnh mượt ở mỗi chỗ cắt'), ck('zoom', 'Zoom vào/ra mượt ở câu nhấn (không zoom mọi cảnh)'), ck('voice', 'Làm rõ giọng, cân âm lượng các đoạn'), ck('filter', 'Cân sáng, màu da, mịn da + đổ màu theo kiểu dựng'),
       ck('hook', 'Chữ hook 3 giây đầu'), ck('broll', 'Chèn cảnh trám (B-roll) đã thêm'), ck('music', 'Nhạc nền tự sinh (không bản quyền)'), ck('sfx', 'Hiệu ứng âm thanh (bốp, đập, ting)')));
     if (autoOpt.clean) b.append(h('p', { class: 'hint' }, Y.store.get('openaiKey', '') ? '✅ Có OpenAI key: app nghe từng chữ để cắt chính xác "ờ, ừm", chữ nói lắp và câu nói hỏng rồi nói lại.' : 'Chưa có OpenAI key: app chỉ cắt được tiếng "ờ, ừm" ngắn đứng riêng. Muốn cắt cả câu nói lặp, dán key ở Cài đặt (khoảng 150đ mỗi phút video).'));
     if (autoOpt.broll) {
@@ -336,9 +336,14 @@
         h('p', { class: 'hint' }, 'Mẹo: bấm ✨ Tự động edit trước để có phụ đề, AI sẽ minh hoạ đúng đoạn chị đang nói.')));
     }
     if (autoOpt.hook) b.append(sec('Chữ hook', h('textarea', { rows: 2, placeholder: 'Để trống: lấy câu đầu tiên chị nói', oninput: (e) => (autoOpt.hookText = e.target.value) }, autoOpt.hookText || '')));
-    b.append(sec('Phụ đề', segBtns({ script: 'Dán kịch bản', whisper: 'AI nghe (Whisper)', none: 'Không' }, () => autoOpt.captions, (v) => { autoOpt.captions = v; saveAuto(); renderPanel(); })));
-    if (autoOpt.captions === 'script') b.append(h('textarea', { rows: 5, placeholder: 'Dán lời chị nói trong video vào đây. App tự khớp chữ theo giọng.', oninput: (e) => (autoOpt.script = e.target.value) }, autoOpt.script || ''), h('p', { class: 'hint' }, 'Miễn phí, chạy ngay trong máy. Chữ khớp theo nhịp nói nên có thể lệch nhẹ, sửa được ở từng dòng phụ đề.'));
-    if (autoOpt.captions === 'whisper') b.append(Y.store.get('openaiKey', '') ? h('p', { class: 'hint' }, '✅ Đã có OpenAI API key (sửa ở Cài đặt).') : keyInput(), h('p', { class: 'hint' }, 'Whisper nghe và viết phụ đề tiếng Việt khớp từng từ. Tốn khoảng 150đ cho mỗi phút video.'));
+    const hasKey = !!Y.store.get('openaiKey', '');
+    const capBox = [ck('capOn', 'Phụ đề tự động: nói đến đâu hiện chữ đến đó')];
+    if (autoOpt.capOn) {
+      capBox.push(h('p', { class: 'hint' }, hasKey ? '✅ AI nghe bằng Whisper (OpenAI), chính xác từng chữ, khoảng 150đ mỗi phút video.' : '✅ Miễn phí: app tự nghe giọng ngay trên máy, không cần key. Lần đầu tải bộ nghe về hơi lâu; chữ có thể sai vài chỗ, chạm vào dòng phụ đề để sửa. Muốn chính xác hơn thì dán OpenAI key ở Cài đặt.'));
+      capBox.push(ck('useScript', 'Có kịch bản sẵn: dán vào để chữ đúng 100%'));
+      if (autoOpt.useScript) capBox.push(h('textarea', { rows: 5, placeholder: 'Dán lời chị nói trong video vào đây. App khớp chữ theo giọng.', oninput: (e) => (autoOpt.script = e.target.value) }, autoOpt.script || ''));
+    }
+    b.append(sec('Phụ đề', ...capBox));
     b.append(h('button', { class: 'btn primary big', style: 'margin-top:8px', onclick: runAuto }, '✨ Tự động edit'));
     if (hasVid) b.append(h('button', { class: 'btn', style: 'width:100%;margin-top:8px', onclick: runQA }, '🔍 Kiểm tra chất lượng & chấm điểm'));
     b.append(h('p', { class: 'hint' }, 'Thông số (zoom bao nhiêu, màu, font…) lấy ở mục Phong cách. Bấm ↶ để quay lại bản trước khi tự động.'));
@@ -346,10 +351,9 @@
   function keyInput() { const i = h('input', { type: 'password', placeholder: 'sk-…', value: Y.store.get('openaiKey', '') }); i.onchange = () => Y.store.set('openaiKey', i.value.trim()); return h('div', { class: 'row' }, h('label', {}, 'OpenAI key'), i); }
   const runAuto = guard(async () => {
     if (!Y.trackClips('main').some((c) => c.type === 'video')) { pickFiles('main', true); return; }
-    if (autoOpt.captions === 'whisper' && !Y.store.get('openaiKey', '')) return toast('Chị dán OpenAI API key trước, hoặc chọn "Dán kịch bản".');
-    const noScript = autoOpt.captions === 'script' && !(autoOpt.script || '').trim();
+    const capMode = !autoOpt.capOn ? 'none' : autoOpt.useScript && (autoOpt.script || '').trim() ? 'script' : 'whisper', noScript = false;
     Y.pause(); busy('Đang chuẩn bị…');
-    const r = await Y.withType(autoOpt.type, () => Y.autoEdit(Object.assign({}, autoOpt, { key: Y.store.get('openaiKey', ''), captions: autoOpt.captions === 'script' && !(autoOpt.script || '').trim() ? 'none' : autoOpt.captions }), (m) => busy(m)));
+    const r = await Y.withType(autoOpt.type, () => Y.autoEdit(Object.assign({}, autoOpt, { key: Y.store.get('openaiKey', ''), captions: capMode }), (m) => busy(m)));
     busy(); Y.sel = null; Y.time = 0; fitTimeline(); renderAll(); closeSheet('panel');
     const mr = document.querySelector('.track.main'); if (mr) $('#tlScroll').scrollTop = Math.max(0, mr.offsetTop - 90);
     toast(`Xong! ${r.cuts} cảnh, bỏ ${r.fillers} chỗ ấp úng, ${r.repeats} chỗ nói lặp, ${r.caps} dòng phụ đề, dài ${fmt(r.dur)}. Bấm ▶ để xem.` + (noScript ? ' (Chưa dán kịch bản nên chưa có phụ đề.)' : ''), 6000);
@@ -531,12 +535,12 @@
   };
 
   /* --- Phụ đề --- */
-  const capOpt = { mode: 'script', script: '' };
+  const capOpt = { mode: 'whisper', script: '' };
   PANELS.caption = (b) => {
     const caps = Y.P.clips.filter((c) => c.type === 'caption');
-    b.append(sec('Tạo phụ đề tự động', segBtns({ script: 'Dán kịch bản', whisper: 'AI nghe (Whisper)' }, () => capOpt.mode, (v) => { capOpt.mode = v; renderPanel(); })));
+    b.append(sec('Tạo phụ đề tự động', segBtns({ whisper: 'Nghe giọng (tự động)', script: 'Có kịch bản sẵn' }, () => capOpt.mode, (v) => { capOpt.mode = v; renderPanel(); })));
     if (capOpt.mode === 'script') b.append(h('textarea', { rows: 5, placeholder: 'Dán lời nói vào đây', oninput: (e) => (capOpt.script = e.target.value) }, capOpt.script));
-    else b.append(keyInput());
+    else b.append(h('p', { class: 'hint' }, Y.store.get('openaiKey', '') ? '✅ Nghe bằng Whisper (OpenAI), chính xác từng chữ.' : 'Miễn phí, nghe ngay trên máy (không cần key). Có OpenAI key thì chính xác hơn:'), Y.store.get('openaiKey', '') ? '' : keyInput());
     b.append(h('button', { class: 'btn primary big', style: 'margin-top:8px', onclick: guard(async () => { Y.pause(); busy('Đang làm phụ đề…'); Y.snap(); const made = await Y.autoCaptions({ mode: capOpt.mode, script: capOpt.script, key: Y.store.get('openaiKey', '') }, (m) => busy(m)); busy(); Y.sortTracks(); Y.changed(); toast(`Đã tạo ${made.length} dòng phụ đề.`); renderPanel(); }) }, caps.length ? 'Làm lại phụ đề' : 'Tạo phụ đề'));
     const C = Y.style.caption, applyAll = () => { Y.P.clips.filter((c) => c.type === 'caption').forEach((c) => { c.st = Y.captionStyle(); c.tf.y = C.y; c.anim.in = C.anim; }); };
     const up = (fn) => () => {}; // giữ chỗ

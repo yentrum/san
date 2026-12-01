@@ -310,7 +310,31 @@
       ck('cut', 'Cắt khoảng lặng'), ck('clean', 'Cắt ấp úng (ờ, ừm) và câu nói lặp'), ck('smooth', 'Chuyển cảnh mượt ở mỗi chỗ cắt'), ck('zoom', 'Zoom vào, zoom ra xen kẽ + zoom nhấn từ khoá'), ck('voice', 'Làm rõ giọng, cân âm lượng các đoạn'), ck('filter', 'Cân sáng, màu da, mịn da + đổ màu theo kiểu dựng'),
       ck('hook', 'Chữ hook 3 giây đầu'), ck('broll', 'Chèn cảnh trám (B-roll) đã thêm'), ck('music', 'Nhạc nền tự sinh (không bản quyền)'), ck('sfx', 'Hiệu ứng âm thanh (bốp, đập, ting)')));
     if (autoOpt.clean) b.append(h('p', { class: 'hint' }, Y.store.get('openaiKey', '') ? '✅ Có OpenAI key: app nghe từng chữ để cắt chính xác "ờ, ừm", chữ nói lắp và câu nói hỏng rồi nói lại.' : 'Chưa có OpenAI key: app chỉ cắt được tiếng "ờ, ừm" ngắn đứng riêng. Muốn cắt cả câu nói lặp, dán key ở Cài đặt (khoảng 150đ mỗi phút video).'));
-    if (autoOpt.broll) { const nb = Y.brollMedia().length; b.append(sec('Cảnh trám', h('button', { class: 'btn', style: 'width:100%', onclick: () => pickFiles('broll') }, nb ? `🎞 Đã có ${nb} cảnh trám, thêm nữa` : '🎞 Thêm cảnh trám (quay kho, sản phẩm, studio…)'), h('p', { class: 'hint' }, 'App tự chèn phủ kín màn hình 3–6 giây, giọng chị vẫn chạy, phụ đề vẫn hiện.'))); }
+    if (autoOpt.broll) {
+      const nb = Y.brollMedia().length, ios = /iPhone|iPad/.test(navigator.userAgent);
+      const ai = Y.store.get('brollAi', { engine: 'image', n: 3 }), A = Y.BROLL_AI[ai.engine] || Y.BROLL_AI.image;
+      const gk = h('input', { type: 'password', placeholder: 'AIza…', value: Y.store.get('geminiKey', '') }); gk.onchange = () => Y.store.set('geminiKey', gk.value.trim());
+      const ok = h('input', { type: 'password', placeholder: 'sk-…', value: Y.store.get('openaiKey', '') }); ok.onchange = () => Y.store.set('openaiKey', ok.value.trim());
+      b.append(sec('Cảnh trám (B-roll)',
+        h('p', { class: 'hint' }, nb ? `✅ Đang có ${nb} cảnh trám. App tự chèn phủ kín 3–6 giây đúng đoạn lời, giọng chị vẫn chạy.` : 'Chưa có cảnh trám. Chọn một trong 3 cách dưới.'),
+        h('h4', {}, '1. Lấy từ máy hoặc Google Drive'),
+        h('button', { class: 'btn', style: 'width:100%', onclick: () => pickFiles('broll') }, '📱 Chọn ảnh / video cảnh trám'),
+        h('p', { class: 'hint' }, ios ? 'iPhone: chọn "Thư viện ảnh" để lấy trong máy, hoặc "Chọn tệp" → Google Drive (cần cài app Google Drive) để lấy từ Drive.' : 'Máy tính: chọn trong thư mục. Có Google Drive cho máy tính thì Drive hiện như một ổ đĩa, chọn thẳng trong đó.'),
+        h('h4', {}, '2. Tạo bằng AI theo lời chị nói'),
+        select_('Tạo bằng', Y.BROLL_AI, () => ai.engine, (v) => { ai.engine = v; Y.store.set('brollAi', ai); renderPanel(); }),
+        slider('Số cảnh', 1, 6, 1, () => ai.n, (v) => { ai.n = v; Y.store.set('brollAi', ai); }),
+        A.key === 'openai' ? h('div', { class: 'row' }, h('label', {}, 'OpenAI key'), ok) : h('div', { class: 'row' }, h('label', {}, 'Gemini key'), gk),
+        h('p', { class: 'hint' }, 'Giá: ' + A.cost + '. ' + (A.key === 'openai' ? 'Dùng key OpenAI (platform.openai.com), không phải gói ChatGPT Plus.' : 'Key lấy ở Google AI Studio, cần bật trả phí. Veo mỗi clip mất 1–3 phút.')),
+        h('button', { class: 'btn primary', style: 'width:100%', onclick: guard(async () => {
+          const keys = { openai: Y.store.get('openaiKey', ''), gemini: Y.store.get('geminiKey', '') };
+          if (!keys[A.key]) return toast('Chị dán ' + (A.key === 'openai' ? 'OpenAI' : 'Gemini') + ' key trước nhé.');
+          Y.pause(); busy('Đang chuẩn bị…');
+          const made = await Y.genBroll(ai.engine, ai.n, autoOpt.script, keys, (m) => busy(m));
+          let placed = 0; if (Y.trackClips('main').length) { Y.snap(); placed = Y.placeBroll(autoOpt); Y.sortTracks(); Y.changed(); }
+          busy(); renderAll(); toast(`Xong! Đã tạo ${made.length} cảnh trám` + (placed ? `, đang chèn ${placed} cảnh vào video (video AI được ưu tiên).` : '. Thêm video chính rồi bấm Tự động edit để chèn.'), 6000);
+        }) }, '🤖 Tạo cảnh trám bằng AI'),
+        h('p', { class: 'hint' }, 'Mẹo: bấm ✨ Tự động edit trước để có phụ đề, AI sẽ minh hoạ đúng đoạn chị đang nói.')));
+    }
     if (autoOpt.hook) b.append(sec('Chữ hook', h('textarea', { rows: 2, placeholder: 'Để trống: lấy câu đầu tiên chị nói', oninput: (e) => (autoOpt.hookText = e.target.value) }, autoOpt.hookText || '')));
     b.append(sec('Phụ đề', segBtns({ script: 'Dán kịch bản', whisper: 'AI nghe (Whisper)', none: 'Không' }, () => autoOpt.captions, (v) => { autoOpt.captions = v; saveAuto(); renderPanel(); })));
     if (autoOpt.captions === 'script') b.append(h('textarea', { rows: 5, placeholder: 'Dán lời chị nói trong video vào đây. App tự khớp chữ theo giọng.', oninput: (e) => (autoOpt.script = e.target.value) }, autoOpt.script || ''), h('p', { class: 'hint' }, 'Miễn phí, chạy ngay trong máy. Chữ khớp theo nhịp nói nên có thể lệch nhẹ, sửa được ở từng dòng phụ đề.'));
@@ -421,6 +445,7 @@
       else if (m.type === 'audio' && pickMode === 'main') addOn('audio', { mediaId: m.id, dur: m.dur });
     }
     busy(); if (pickMode === 'main' && !Y.P.ratio) {}
+    if (pickMode === 'broll' && Y.trackClips('main').length) { Y.snap(); Y.placeBroll(autoOpt); Y.sortTracks(); Y.changed(); }
     autoRatio(); renderAll();
     if (pickAfter) runAuto();
   });
@@ -559,7 +584,7 @@
     b.append(sec('Nhịp cắt', sl('Độ mạnh tay', 0, 1, 0.05, S.cut, 'sensitivity'), sl('Giữ nghỉ (ms)', 0, 400, 10, S.cut, 'keepPauseMs'), sl('Lặng tối thiểu', 100, 1200, 50, S.cut, 'minSilenceMs', 'ms'), sl('Đổi khung sau', 1.5, 10, 0.5, S.cut, 'maxShotSec', 's')));
     S.trans = S.trans || { type: 'smooth', d: 0.24 };
     b.append(sec('Chuyển cảnh ở chỗ cắt', select_('Kiểu', Y.TRANSITIONS, () => S.trans.type, ss((v) => (S.trans.type = v))), sl('Thời gian', 0.1, 0.8, 0.02, S.trans, 'd', 's')));
-    b.append(sec('Zoom', sl('Zoom vào/ra mỗi cảnh', 0, 0.3, 0.01, S.zoom, 'inOutAmt'), sl('Zoom nhấn', 1, 1.3, 0.01, S.zoom, 'popScale', 'x'), sl('Cách nhau ≥', 0.5, 6, 0.1, S.zoom, 'popGapSec', 's')));
+    b.append(sec('Zoom (chỉ ở câu nhấn)', sl('Mức zoom vào/ra chậm', 0, 0.15, 0.01, S.zoom, 'inOutAmt'), sl('Zoom chậm cách nhau ≥', 3, 20, 1, S.zoom, 'gapSec', 's'), sl('Cú nhấn zoom', 1, 1.25, 0.01, S.zoom, 'popScale', 'x'), sl('Cú nhấn cách nhau ≥', 3, 20, 1, S.zoom, 'popGapSec', 's')));
     b.append(sec('Hook đầu video', sl('Thời lượng', 1, 6, 0.5, S.hook, 'sec', 's'), sl('Cỡ chữ', 40, 140, 1, S.hook, 'size'), sl('Vị trí dọc', 0.05, 0.6, 0.01, S.hook, 'y'), select_('Kiểu', Y.TEXT_PRESETS, () => S.hook.preset, ss((v) => (S.hook.preset = v)))));
     const sfxOpt = Object.assign({ '': 'Không' }, Y.SFX);
     b.append(sec('Âm thanh', sl('Âm lượng SFX', 0, 1, 0.05, S.sfx, 'volume'), select_('Khi zoom nhấn', sfxOpt, () => S.sfx.onPop, ss((v) => (S.sfx.onPop = v))), select_('Mỗi điểm cắt', sfxOpt, () => S.sfx.onCut, ss((v) => (S.sfx.onCut = v))), select_('Hook', sfxOpt, () => S.hook.sfx, ss((v) => (S.hook.sfx = v))),
@@ -639,7 +664,7 @@
       b.append(h('button', { class: 'btn', style: 'width:100%', onclick: () => { commitNow(() => Y.trackClips('main').forEach((x) => { if (x.filter) { x.filter = Y.deep(c.filter); x.adj = Y.deep(c.adj); } })); toast('Đã áp màu cho cả video chính.'); } }, 'Áp màu này cho cả video chính'));
     };
     P.trans = () => {
-      if (c.trackId === 'main' && (c.type === 'video' || c.type === 'image')) { const kbv = !c.kb ? 'none' : c.kb[1] >= c.kb[0] ? 'in' : 'out'; b.append(select_('Zoom trong đoạn', { none: 'Không', in: 'Zoom vào từ từ', out: 'Zoom ra từ từ' }, () => kbv, (v) => { const A = Y.style.zoom.inOutAmt || 0.1; if (v === 'none') delete c.kb; else c.kb = v === 'in' ? [1, 1 + A] : [1 + A + 0.05, 1.03]; })); }
+      if (c.trackId === 'main' && (c.type === 'video' || c.type === 'image')) { const kbv = !c.kb ? 'none' : c.kb[1] >= c.kb[0] ? 'in' : 'out'; b.append(select_('Zoom trong đoạn', { none: 'Không', in: 'Zoom vào từ từ', out: 'Zoom ra từ từ' }, () => kbv, (v) => { const A = Y.style.zoom.inOutAmt || 0.1; if (v === 'none') delete c.kb; else c.kb = v === 'in' ? [1, 1 + A] : [1 + A, 1]; })); }
       const main = Y.trackClips('main'); if (main.indexOf(c) <= 0) { b.append(h('p', { class: 'hint' }, 'Chuyển cảnh đặt ở đầu đoạn thứ 2 trở đi.')); return; }
       b.append(select_('Kiểu', Y.TRANSITIONS, () => (c.trans || {}).type || 'none', (v) => (c.trans = { type: v, d: (c.trans || {}).d || 0.4 })), slider('Thời gian', 0.1, 1.5, 0.05, () => (c.trans || {}).d || 0.4, (v) => { c.trans = c.trans || { type: 'fade' }; c.trans.d = v; }, 's'));
     };

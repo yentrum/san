@@ -177,21 +177,11 @@
       }
     }
     Y.ripple();
-    // 2. chia cảnh dài cho có nhịp (đổi khung mỗi maxShotSec)
-    for (const c of Y.trackClips('main')) {
-      if (c.type !== 'video') continue;
-      const n = Math.max(1, Math.round(c.dur / S.cut.maxShotSec)); if (n === 1 || !opt.zoom) continue;
-      const idx = Y.P.clips.indexOf(c); Y.P.clips.splice(idx, 1); const d = c.dur / n;
-      for (let i = 0; i < n; i++) { const p = Y.makeClip('video', Object.assign(Y.deep(c), { id: uid(), in: c.in + d * i * c.speed, dur: d })); if (i) p.trans = { type: (S.trans || {}).type || 'smooth', d: (S.trans || {}).d || 0.24 }; Y.P.clips.push(p); }
-    }
-    Y.ripple();
-    // 3. zoom vào / zoom ra xen kẽ từng cảnh, chuyển cảnh mượt, màu, giọng
-    const A = S.zoom.inOutAmt || 0.1, T = S.trans || { type: 'smooth', d: 0.24 };
+    // 3. chuyển cảnh mượt, màu, giọng (zoom quyết định sau khi có phụ đề)
+    const T = S.trans || { type: 'smooth', d: 0.24 };
     Y.trackClips('main').forEach((c, i) => {
       if (c.type !== 'video') return;
-      c.tf.s = 1;
-      if (opt.zoom && S.zoom.mode === 'jump') { c.tf.s = i % 2 === 1 ? S.zoom.punch : 1; c.kb = [1, 1 + A]; } // khung giật xen kẽ như video mẫu
-      else if (opt.zoom && S.zoom.inOut !== false) c.kb = i % 2 === 0 ? [1, 1 + A] : [1 + A + 0.05, 1.03]; else delete c.kb;
+      c.tf.s = 1; delete c.kb;
       if (i > 0 && opt.smooth && (!c.trans || c.trans.type === 'none')) c.trans = { type: T.type, d: T.d };
       if (i > 0 && !opt.smooth) c.trans = { type: 'none', d: 0.4 };
       c.enhance = !!(opt.voice && S.voice.enhance);
@@ -212,31 +202,32 @@
       try { caps = await Y.autoCaptions({ mode: 'script', script: opt.script }, say); } catch (e) {}
     }
     const addSfx = async (name, t, vol) => { if (!name) return; const m = await Y.sfxMedia(name); const tr = Y.trackFor('audio', t, m.dur); Y.P.clips.push(Y.makeClip('audio', { trackId: tr.id, mediaId: m.id, start: t, dur: m.dur, vol: vol == null ? S.sfx.volume : vol })); };
-    // 5. zoom nhấn từ khoá + SFX
+    // 4b. zoom có chủ đích: chỉ đẩy chậm vào/ra ở đoạn có câu nhấn (từ khoá, số, câu cảm/hỏi) hoặc đoạn đứng lâu, cách nhau đủ xa
+    if (opt.zoom && S.zoom.inOut !== false) {
+      const A = S.zoom.inOutAmt || 0.06, gap = S.zoom.gapSec || 7; let last = -99, dir = 0;
+      for (const c of Y.trackClips('main')) {
+        if (c.type !== 'video' || c.dur < 1.5) continue;
+        const cc = caps.filter((k) => k.start >= c.start - 0.05 && k.start < c.start + c.dur);
+        const strong = cc.some((k) => k.words.some((w) => w.hl) || /[!?]$/.test(k.text.trim()));
+        if ((strong || c.dur >= 6) && c.start - last >= gap) { c.kb = dir++ % 2 === 0 ? [1, 1 + A] : [1 + A, 1]; last = c.start; }
+      }
+    }
+    // 5. cú nhấn zoom nhẹ ở từ khoá quan trọng (thưa, mượt) + SFX
     if (opt.zoom && S.zoom.keywordPop && caps.length) {
       say('Đang thêm zoom nhấn từ khoá…');
       let last = -99;
       for (const c of caps) {
         const w = c.words.find((x) => x.hl); if (!w) continue; const t = c.start + w.t0;
-        if (t - last < S.zoom.popGapSec || t < (opt.hook ? S.hook.sec : 0.3)) continue; last = t;
+        if (t - last < Math.max(6, S.zoom.popGapSec) || t < (opt.hook ? S.hook.sec : 0.3)) continue;
+        const host = Y.trackClips('main').find((m) => t >= m.start && t < m.start + m.dur); if (host && host.kb) continue; last = t;
         const tr = Y.trackFor('effect', t, 0.1);
-        Y.P.clips.push(Y.makeClip('effect', { trackId: tr.id, start: t, dur: Math.min(1.2, Math.max(0.5, c.start + c.dur - t)), fx: 'punch', k: 1, zoom: S.zoom.popScale - 1 }));
+        Y.P.clips.push(Y.makeClip('effect', { trackId: tr.id, start: t, dur: Math.min(1.8, Math.max(1.0, c.start + c.dur - t)), fx: 'punch', k: 1, zoom: S.zoom.popScale - 1 }));
         if (opt.sfx) await addSfx(S.sfx.onPop, Math.max(0, t - 0.02));
       }
     }
     if (opt.sfx && S.sfx.onCut) { for (const c of Y.trackClips('main').slice(1)) await addSfx(S.sfx.onCut, Math.max(0, c.start - 0.08), S.sfx.volume * 0.6); }
     // 5b. cảnh trám (B-roll): phủ kín khung, giọng vẫn chạy (L-cut), phụ đề vẫn hiện
-    const brolls = Y.brollMedia();
-    if (opt.broll && brolls.length && dur > 8) {
-      say('Đang chèn cảnh trám…');
-      const B = S.broll || { every: 14, min: 3, max: 6 }, tr = Y.addTrack('video'); let k = 0;
-      for (let t = Math.max(opt.hook ? S.hook.sec + 1 : 3, 4); t < dur - 3 && k < brolls.length * 2; t += B.every) {
-        const m = brolls[k % brolls.length], d = Math.min(B.max, Math.max(B.min, m.type === 'video' ? m.dur : B.min), dur - t - 1); if (d < 1.5) break;
-        const cover = Math.max(Y.P.w / (m.w || Y.P.w), Y.P.h / (m.h || Y.P.h)), contain = Math.min(Y.P.w / (m.w || Y.P.w), Y.P.h / (m.h || Y.P.h));
-        const c = Y.makeClip(m.type === 'video' ? 'video' : 'image', { trackId: tr.id, mediaId: m.id, start: t, dur: d });
-        c.tf.s = (2 * cover) / contain; c.vol = 0; c.anim = { in: 'none', out: 'none', d: 0.2 }; Y.P.clips.push(c); k++;
-      }
-    }
+    if (opt.broll && Y.brollMedia().length) { say('Đang chèn cảnh trám…'); Y.placeBroll(opt); }
     // 6. hook đầu video
     if (opt.hook) {
       const text = (opt.hookText || '').trim() || (caps.length ? caps.slice(0, 3).map((c) => c.text).join(' ') : 'Mẹo AI cho seller');

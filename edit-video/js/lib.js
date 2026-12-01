@@ -29,7 +29,7 @@
     cut: { sensitivity: 0.6, keepPauseMs: 80, minSilenceMs: 250, maxShotSec: 4, fillers: true, repeats: true },
     caption: { font: 'Be Vietnam Pro', weight: 800, size: 74, y: 0.70, wordsPerGroup: 3, maxChars: 20, upper: false, strokeW: 10, preset: 'capWhite', anim: 'pop', karaoke: true },
     keywords: ['ai', 'miễn phí', 'free', 'đơn', 'doanh thu', 'triệu', 'tỷ', 'nghìn', '%', 'bí quyết', 'sai lầm', 'tự động', 'affiliate', 'seller', 'chốt đơn', 'lãi', 'hoa hồng', 'nhanh', 'dễ'],
-    zoom: { punch: 1.15, alternate: true, inOut: true, inOutAmt: 0.1, keywordPop: true, popScale: 1.08, popGapSec: 1.6 },
+    zoom: { punch: 1.15, inOut: true, inOutAmt: 0.06, gapSec: 7, keywordPop: true, popScale: 1.06, popGapSec: 8 },
     trans: { type: 'smooth', d: 0.24 },
     hook: { on: true, sec: 3, y: 0.2, size: 84, preset: 'boxYellow', sfx: 'hit' },
     sfx: { volume: 0.55, onPop: 'pop', onCut: '' },

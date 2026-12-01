@@ -6,16 +6,16 @@
   /* ===== kiểu dựng theo loại video (không dùng một công thức cho mọi video) ===== */
   Y.VIDEO_TYPES = {
     talk: { name: 'Chia sẻ kiến thức, thương hiệu cá nhân', why: 'Nhịp nhanh vừa, zoom vào/ra nhẹ, nhấn từ khoá vừa đủ.', maxLen: 180,
-      style: { cut: { sensitivity: 0.6, keepPauseMs: 80, maxShotSec: 4 }, zoom: { inOutAmt: 0.08, popGapSec: 2.5 }, trans: { type: 'smooth', d: 0.22 }, music: { style: 'lofi', volume: 0.1 }, filter: { name: 'warm', k: 0.45 }, sfx: { onPop: 'pop' } } },
+      style: { cut: { sensitivity: 0.6, keepPauseMs: 80, maxShotSec: 4 }, zoom: { inOutAmt: 0.06, gapSec: 7, popScale: 1.06, popGapSec: 8 }, trans: { type: 'smooth', d: 0.22 }, music: { style: 'lofi', volume: 0.1 }, filter: { name: 'warm', k: 0.45 }, sfx: { onPop: 'pop' } } },
     train: { name: 'Đào tạo, hướng dẫn', why: 'Giữ khoảng nghỉ dài hơn cho dễ hiểu, ít hiệu ứng, zoom rất nhẹ.', maxLen: 600,
-      style: { cut: { sensitivity: 0.5, keepPauseMs: 150, maxShotSec: 6 }, zoom: { inOutAmt: 0.05, popGapSec: 3.5 }, trans: { type: 'smooth', d: 0.3 }, music: { style: 'chill', volume: 0.07 }, filter: { name: 'bright', k: 0.4 }, sfx: { onPop: '' } } },
+      style: { cut: { sensitivity: 0.5, keepPauseMs: 150, maxShotSec: 6 }, zoom: { inOutAmt: 0.04, gapSec: 10, popScale: 1.05, popGapSec: 12 }, trans: { type: 'smooth', d: 0.3 }, music: { style: 'chill', volume: 0.07 }, filter: { name: 'bright', k: 0.4 }, sfx: { onPop: '' } } },
     sale: { name: 'Bán hàng, review, affiliate', why: 'Nhịp nhanh, đổi khung dày, nhấn mạnh lợi ích; màu nhẹ để không sai màu sản phẩm.', maxLen: 90,
-      style: { cut: { sensitivity: 0.65, keepPauseMs: 60, maxShotSec: 2.5 }, zoom: { inOutAmt: 0.12, popGapSec: 2.2 }, trans: { type: 'smooth', d: 0.18 }, music: { style: 'upbeat', volume: 0.12 }, filter: { name: 'bright', k: 0.3 }, sfx: { onPop: 'pop' } } },
+      style: { cut: { sensitivity: 0.65, keepPauseMs: 60, maxShotSec: 2.5 }, zoom: { inOutAmt: 0.07, gapSec: 6, popScale: 1.07, popGapSec: 7 }, trans: { type: 'smooth', d: 0.18 }, music: { style: 'upbeat', volume: 0.12 }, filter: { name: 'bright', k: 0.3 }, sfx: { onPop: 'pop' } } },
     story: { name: 'Storytelling, đời sống', why: 'Giữ nhịp tự nhiên, chuyển cảnh hoà tan, ít SFX, nhạc ấm.', maxLen: 240,
-      style: { cut: { sensitivity: 0.45, keepPauseMs: 180, maxShotSec: 5 }, zoom: { inOutAmt: 0.06, popGapSec: 4 }, trans: { type: 'fade', d: 0.4 }, music: { style: 'chill', volume: 0.1 }, filter: { name: 'warm', k: 0.35 }, sfx: { onPop: '' } } },
+      style: { cut: { sensitivity: 0.45, keepPauseMs: 180, maxShotSec: 5 }, zoom: { inOutAmt: 0.05, gapSec: 9, popScale: 1.05, popGapSec: 12 }, trans: { type: 'fade', d: 0.4 }, music: { style: 'chill', volume: 0.1 }, filter: { name: 'warm', k: 0.35 }, sfx: { onPop: '' } } },
   };
-  Y.VIDEO_TYPES.mau1 = { name: 'Theo video mẫu chị gửi (nói chuyện, chuyên gia vui)', why: 'Đo từ video mẫu: đổi hình ~3 giây, cắt thẳng gần như không nghỉ, zoom giật sát mặt ở câu nhấn, chữ in hoa đậm trắng viền đen + từ khoá vàng, tông sáng, da hồng mịn, nhạc nhỏ chạy suốt, cảnh trám 3–8 giây.', maxLen: 180,
-    style: { cut: { sensitivity: 0.65, keepPauseMs: 50, minSilenceMs: 200, maxShotSec: 3.2 }, zoom: { mode: 'jump', punch: 1.12, inOutAmt: 0.03, popScale: 1.22, popGapSec: 6 }, trans: { type: 'smooth', d: 0.12 },
+  Y.VIDEO_TYPES.mau1 = { name: 'Theo video mẫu chị gửi (nói chuyện, chuyên gia vui)', why: 'Đo từ video mẫu: cắt liền gần như không nghỉ, chỉ zoom ở câu nhấn, chữ in hoa đậm trắng viền đen + từ khoá vàng, tông sáng, da hồng mịn, nhạc nhỏ chạy suốt, cảnh trám 3–8 giây.', maxLen: 180,
+    style: { cut: { sensitivity: 0.65, keepPauseMs: 50, minSilenceMs: 200, maxShotSec: 3.2 }, zoom: { inOutAmt: 0.06, gapSec: 7, popScale: 1.12, popGapSec: 10 }, trans: { type: 'smooth', d: 0.12 },
       caption: { font: 'Anton', weight: 400, size: 70, y: 0.78, wordsPerGroup: 6, maxChars: 30, upper: true, strokeW: 9, preset: 'capWhite', anim: 'none', karaoke: false }, colors: { highlight: '#FFD21F' },
       music: { style: 'upbeat', volume: 0.09 }, filter: { name: 'mau1', k: 0.8 }, beauty: { smooth: 45 }, lumaTarget: 0.66, sfx: { onPop: 'swish' }, broll: { every: 14, min: 3, max: 6 } } };
   Y.withType = async function (type, fn) {
@@ -109,9 +109,11 @@
     add('Cấu trúc', 8, 'Không còn khoảng lặng thừa (> 0,7 giây)', longGaps === 0 ? 1 : longGaps <= 2 ? 0.5 : 0, longGaps ? `Còn ${longGaps} chỗ nghỉ dài.` : 'Sạch.');
     add('Cấu trúc', 7, `Độ dài hợp loại video (≤ ${T.maxLen}s)`, dur <= T.maxLen ? 1 : dur <= T.maxLen * 1.5 ? 0.5 : 0, `Dài ${dur.toFixed(1)} giây.`);
     // 3. Nhịp
-    const shots = main.map((c) => c.dur), avg = shots.length ? dur / shots.length : 0, target = S.cut.maxShotSec, longest = Math.max(0, ...shots);
+    const brs = Y.P.clips.filter((c) => c.trackId !== 'main' && (c.type === 'video' || c.type === 'image') && c.dur < dur * 0.8);
+    const still = (c) => (c.kb || brs.some((b) => b.start < c.start + c.dur && b.start + b.dur > c.start) ? c.dur / 2 : c.dur);
+    const shots = main.map((c) => c.dur), avg = shots.length ? dur / shots.length : 0, target = S.cut.maxShotSec, longest = Math.max(0, ...main.map(still));
     add('Nhịp dựng', 8, `Mỗi cảnh trung bình gần ${target}s`, avg <= target * 1.5 ? 1 : avg <= target * 2.5 ? 0.5 : 0, `Trung bình ${avg.toFixed(1)}s, ${shots.length} cảnh.`);
-    add('Nhịp dựng', 7, 'Không có cảnh đứng quá lâu', longest <= target * 2 ? 1 : longest <= target * 3 ? 0.5 : 0, `Cảnh dài nhất ${longest.toFixed(1)}s.`);
+    add('Nhịp dựng', 7, 'Không có đoạn hình đứng yên quá lâu', longest <= target * 2.5 ? 1 : longest <= target * 4 ? 0.5 : 0, `Đoạn đứng yên dài nhất ~${longest.toFixed(1)}s` + (longest > target * 2.5 ? ' (thêm cảnh trám vào đây)' : '') + '.');
     // 4. Hình ảnh
     const v = main.find((c) => c.type === 'video'), m = v && Y.media[v.mediaId];
     const shortSide = m ? Math.min(m.w, m.h) : 0, outShort = Math.min(Y.P.w, Y.P.h);

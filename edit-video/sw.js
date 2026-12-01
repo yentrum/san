@@ -1,6 +1,6 @@
 /* YT Studio – service worker: mở nhanh, dùng được khi mạng yếu */
-const VER = 'ytedit-v5';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/lib.js', 'js/engine.js', 'js/auto.js', 'js/pro.js', 'js/voice.js', 'js/ui.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', '../logo.png', '../favicon.png'];
+const VER = 'ytedit-v6';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/lib.js', 'js/engine.js', 'js/auto.js', 'js/pro.js', 'js/voice.js', 'js/broll.js', 'js/ui.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', '../logo.png', '../favicon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VER).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VER).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

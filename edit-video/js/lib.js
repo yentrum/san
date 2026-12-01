@@ -1,4 +1,4 @@
-/* Yến Trùm Edit — thư viện: phong cách, bộ lọc, hiệu ứng, chuyển cảnh, kiểu chữ, âm thanh tự sinh */
+/* YT Studio – thư viện: phong cách, bộ lọc, hiệu ứng, chuyển cảnh, kiểu chữ, âm thanh tự sinh */
 (function () {
   const Y = (window.Y = window.Y || {});
 

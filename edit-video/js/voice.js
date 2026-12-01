@@ -1,4 +1,4 @@
-/* Yến Trùm Edit — giọng AI của chính chị (nhân bản giọng qua ElevenLabs, đọc kịch bản, phụ đề khớp từng chữ) */
+/* YT Studio – giọng AI của chính chị (nhân bản giọng qua ElevenLabs, đọc kịch bản, phụ đề khớp từng chữ) */
 (function () {
   const Y = window.Y;
   const API = 'https://api.elevenlabs.io/v1';

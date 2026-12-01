@@ -1,11 +1,11 @@
-# Yến Trùm Edit – phần mềm edit video riêng của Yến Trùm
+# YT STUDIO – MASTER EDITOR PRO – phần mềm edit video riêng của Yến Trùm
 
 Chạy **hoàn toàn trên trình duyệt** (máy tính và điện thoại), không cần cài đặt, không cần máy chủ. Video không bị gửi đi đâu, trừ khi chị bật phụ đề Whisper.
 
 Mở `edit-video/index.html` (hoặc link GitHub Pages `/edit-video/`) bằng Chrome hoặc Safari bản mới.
 
 ## Cài như ứng dụng
-- **iPhone/iPad**: mở link bằng Safari → nút Chia sẻ → **Thêm vào MH chính** → Thêm. Biểu tượng "YT Edit" nằm trên màn hình chính, mở toàn màn hình.
+- **iPhone/iPad**: mở link bằng Safari → nút Chia sẻ → **Thêm vào MH chính** → Thêm. Biểu tượng "YT Studio" nằm trên màn hình chính, mở toàn màn hình.
 - **Android/máy tính (Chrome, Edge)**: bấm "Cài đặt" khi app hỏi, hoặc menu ⋮ → Cài đặt ứng dụng.
 - Có service worker nên lần sau mở nhanh, mạng yếu vẫn vào được app (phụ đề Whisper vẫn cần mạng).
 

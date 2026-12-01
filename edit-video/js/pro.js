@@ -1,4 +1,4 @@
-/* Yến Trùm Edit — "Senior editor": chọn kiểu dựng theo loại video, tự cân sáng/màu, cân âm lượng, tự kiểm tra & chấm điểm */
+/* YT Studio – "Senior editor": chọn kiểu dựng theo loại video, tự cân sáng/màu, cân âm lượng, tự kiểm tra & chấm điểm */
 (function () {
   const Y = window.Y;
   const { clamp } = Y;

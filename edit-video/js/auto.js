@@ -145,7 +145,8 @@
     onMsg && onMsg('Đang lấy âm thanh…');
     const buf = await Y.mainAudio();
     let words;
-    if (opt.mode === 'whisper') words = await Y.whisper(buf, opt.key, onMsg);
+    if (opt.mode === 'whisper' && opt.key) words = await Y.whisper(buf, opt.key, onMsg);
+    else if (opt.mode === 'whisper') words = await Y.localTranscribe(buf, onMsg); // không có key: nghe miễn phí ngay trên máy
     else words = Y.alignScript(opt.script || '', buf);
     if (!words.length) throw new Error('Chưa có chữ nào để làm phụ đề.');
     return Y.buildCaptions(words);
@@ -196,7 +197,7 @@
     if (opt.captions === 'whisper') {
       const words = Y.wordsOnTimeline();
       if (words.length) caps = Y.buildCaptions(words);
-      else { say('Đang nghe và viết phụ đề (Whisper)…'); caps = await Y.autoCaptions({ mode: 'whisper', key: opt.key }, say); }
+      else { say(opt.key ? 'Đang nghe và viết phụ đề (Whisper)…' : 'Đang nghe giọng ngay trên máy…'); caps = await Y.autoCaptions({ mode: 'whisper', key: opt.key }, say); }
     } else if (opt.captions === 'script') {
       say('Đang khớp kịch bản vào giọng nói…');
       try { caps = await Y.autoCaptions({ mode: 'script', script: opt.script }, say); } catch (e) {}

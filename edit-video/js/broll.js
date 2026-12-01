@@ -83,7 +83,6 @@
       const cover = Math.max(Y.P.w / (m.w || Y.P.w), Y.P.h / (m.h || Y.P.h)), contain = Math.min(Y.P.w / (m.w || Y.P.w), Y.P.h / (m.h || Y.P.h));
       const c = Y.makeClip(m.type === 'video' ? 'video' : 'image', { trackId: tr.id, mediaId: m.id, start: t, dur: d });
       c.tf.s = (2 * cover) / contain; c.vol = 0; c.anim = { in: 'fade', out: 'fade', d: 0.2 };
-      if (m.type === 'image') c.kb = used.length % 2 ? [1.08, 1] : [1, 1.08]; // ảnh tĩnh thì trôi chậm cho có sức sống
       Y.P.clips.push(c); used.push([t, t + d]); return true;
     };
     const anchored = list.filter((m) => /@(\d+(?:\.\d+)?)s/.test(m.name)).sort((a, b) => (a.type === 'video' ? 0 : 1) - (b.type === 'video' ? 0 : 1)), rest = list.filter((m) => !anchored.includes(m));
